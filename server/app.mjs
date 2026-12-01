@@ -11,6 +11,7 @@ import {
 } from "node:fs";
 import { join } from "node:path";
 import { Store, hash } from "./store.mjs";
+import { imageContentMime, imageMime, localImages } from "./image-storage.mjs";
 import { ApiError, fail, imageUrl, languages, text } from "./validation.mjs";
 import {
   passwordHash,
@@ -28,9 +29,10 @@ const sessionDuration = 8 * 60 * 60 * 1000;
 const asyncRoute = (handler) => (req, res, next) =>
   Promise.resolve(handler(req, res, next)).catch(next);
 
-export function createApp({
+export async function createApp({
   dataDirectory,
-  store = new Store(join(dataDirectory, "ticket.sqlite")),
+  store = null,
+  imageStorage,
   setupToken,
   allowedOrigins = ["http://127.0.0.1:3000", "http://localhost:3000"],
   secureCookies = false,
@@ -39,6 +41,7 @@ export function createApp({
   trustProxy = false,
   mfaEncryptionKey,
 } = {}) {
+  store ??= await Store.open(join(dataDirectory, "ticket.sqlite"));
   secureCookies = production || secureCookies;
   const app = express();
   app.disable("x-powered-by");
@@ -48,7 +51,7 @@ export function createApp({
   const mfaKey = encryptionKey(dataDirectory, mfaEncryptionKey, production);
   // Packaged prototype photos are also available on a clean installation.
   const seedAssets = new URL("./seed/assets/", import.meta.url);
-  for (const filename of readdirSync(seedAssets)) {
+  for (const filename of imageStorage ? [] : readdirSync(seedAssets)) {
     if (!/^[a-f0-9-]{36}\.png$/.test(filename)) continue;
     const destination = join(dataDirectory, "uploads", filename);
     if (!existsSync(destination))
@@ -56,10 +59,7 @@ export function createApp({
   }
   let bootstrapToken = setupToken;
   const bootstrapFile = join(dataDirectory, "admin-setup-token.txt");
-  if (
-    !store.db.prepare("SELECT id FROM admins LIMIT 1").get() &&
-    !bootstrapToken
-  ) {
+  if (!(await store.firstAdmin()) && !bootstrapToken) {
     if (existsSync(bootstrapFile))
       bootstrapToken = readFileSync(bootstrapFile, "utf8").trim();
     else {
@@ -92,59 +92,86 @@ export function createApp({
       req.path !== "/admin/uploads"
     ) {
       if (!req.is("application/json"))
-        return res
-          .status(415)
-          .json({
-            code: "JSON_REQUIRED",
-            message: "JSON biçiminde veri gönderin.",
-          });
+        return res.status(415).json({
+          code: "JSON_REQUIRED",
+          message: "JSON biçiminde veri gönderin.",
+        });
       if (!req.body || typeof req.body !== "object" || Array.isArray(req.body))
-        return res
-          .status(400)
-          .json({
-            code: "INVALID_BODY",
-            message: "Geçerli bir nesne gönderin.",
-          });
+        return res.status(400).json({
+          code: "INVALID_BODY",
+          message: "Geçerli bir nesne gönderin.",
+        });
     }
     next();
   });
   app.use("/storage", (req, res) =>
     res.status(404).json({ code: "NOT_FOUND", message: "Bulunamadı." }),
   );
-  app.use(
-    "/uploads",
-    express.static(join(dataDirectory, "uploads"), {
-      dotfiles: "deny",
-      index: false,
-      maxAge: "1d",
-    }),
-  );
+  const images = imageStorage ?? localImages(join(dataDirectory, "uploads"));
+  async function requireStoredImages(references) {
+    if (!imageStorage) return;
+    const uploads = [
+      ...new Set(
+        references.filter(
+          (url) =>
+            typeof url === "string" && url.trim().startsWith("/uploads/"),
+        ),
+      ),
+    ];
+    for (const url of uploads) {
+      const name = imageUrl(url).slice("/uploads/".length);
+      if (!imageMime(name) || !(await images.get(name)))
+        fail("Ürün görseli depoda bulunamadı.", "IMAGE_NOT_FOUND");
+    }
+  }
+  function productImageReferences(body) {
+    return [
+      ...["primary", "secondary", "lifestyle"].map(
+        (role) => body?.images?.[role],
+      ),
+      ...(Array.isArray(body?.variants)
+        ? body.variants.map((variant) => variant?.image)
+        : []),
+    ];
+  }
+  if (imageStorage) {
+    app.get(
+      "/uploads/:filename",
+      asyncRoute(async (req, res) => {
+        const mime = imageMime(req.params.filename);
+        const bytes = mime && (await images.get(req.params.filename));
+        if (!bytes) return res.sendStatus(404);
+        res.set("Cache-Control", "public, max-age=86400");
+        res.type(mime).send(bytes);
+      }),
+    );
+  } else
+    app.use(
+      "/uploads",
+      express.static(join(dataDirectory, "uploads"), {
+        dotfiles: "deny",
+        index: false,
+        maxAge: "1d",
+      }),
+    );
   const cookieToken = (req) => readCookie(req, "ticket_admin");
-  const session = (req) => {
+  const session = async (req) => {
     const token = cookieToken(req);
-    return token
-      ? store.db
-          .prepare(
-            "SELECT admins.id,admins.email,admin_security.role,admin_security.mfa_secret IS NOT NULL AS mfaEnabled,COALESCE(session_security.verified,0) AS mfaVerified FROM admin_sessions JOIN admins ON admins.id=admin_sessions.admin_id JOIN admin_security ON admin_security.admin_id=admins.id LEFT JOIN session_security USING(token_hash) WHERE token_hash=? AND expires_at>?",
-          )
-          .get(hash(token), Date.now())
-      : null;
+    return token ? await store.adminSession(hash(token), Date.now()) : null;
   };
-  const requireAdmin = (req, res, next) => {
-    req.admin = session(req);
+  const requireAdmin = asyncRoute(async (req, res, next) => {
+    req.admin = await session(req);
     if (!req.admin)
       return res
         .status(401)
         .json({ code: "UNAUTHORIZED", message: "Yönetici girişi gerekli." });
     if (!req.admin.mfaVerified)
-      return res
-        .status(403)
-        .json({
-          code: "MFA_REQUIRED",
-          message: "İki aşamalı doğrulamayı tamamlayın.",
-        });
+      return res.status(403).json({
+        code: "MFA_REQUIRED",
+        message: "İki aşamalı doğrulamayı tamamlayın.",
+      });
     next();
-  };
+  });
   const permit = (permission) => (req, res, next) => {
     try {
       requirePermission(req.admin, permission);
@@ -153,21 +180,16 @@ export function createApp({
       next(error);
     }
   };
-  const makeSession = (res, adminId, verified = false) => {
+  const persistSession = async (adminId, verified) => {
     const token = randomBytes(32).toString("base64url");
-    store.db
-      .prepare("DELETE FROM admin_sessions WHERE expires_at<=?")
-      .run(Date.now());
-    store.db
-      .prepare("INSERT INTO admin_sessions VALUES (?,?,?)")
-      .run(
-        hash(token),
-        adminId,
-        Date.now() + (verified ? sessionDuration : 5 * 60 * 1000),
-      );
-    store.db
-      .prepare("INSERT INTO session_security(token_hash,verified) VALUES (?,?)")
-      .run(hash(token), +verified);
+    const tokenHash = hash(token);
+    const duration = verified ? sessionDuration : 5 * 60 * 1000;
+    await store.pruneAdminSessions(Date.now());
+    await store.insertAdminSession(tokenHash, adminId, Date.now() + duration);
+    await store.insertSessionSecurity(tokenHash, +verified);
+    return token;
+  };
+  const setAdminCookie = (res, token, verified = false) => {
     res.cookie("ticket_admin", token, {
       httpOnly: true,
       sameSite: "strict",
@@ -175,6 +197,10 @@ export function createApp({
       path: "/api/admin",
       maxAge: verified ? sessionDuration : 5 * 60 * 1000,
     });
+  };
+  const makeSession = async (res, adminId) => {
+    const token = await store.transaction(() => persistSession(adminId, false));
+    setAdminCookie(res, token);
     return token;
   };
   const attempts = new Map();
@@ -203,21 +229,45 @@ export function createApp({
     }
     next();
   };
-  app.get("/api/health", (req, res) =>
-    res.json({ ok: true, storage: "sqlite" }),
-  );
-  app.get("/api/catalog", (req, res) => res.json(store.catalog()));
-  app.get("/api/admin/session", (req, res) =>
-    res.json({
-      admin: session(req) ?? null,
-      setupRequired: !store.db.prepare("SELECT id FROM admins LIMIT 1").get(),
+  app.get(
+    "/api/health",
+    asyncRoute(async (req, res) => {
+      let timeout;
+      try {
+        const ready = await Promise.race([
+          store.health(),
+          new Promise((resolve) => {
+            timeout = setTimeout(resolve, 2000, null);
+          }),
+        ]);
+        if (ready?.ok === 1)
+          return res.json({ ok: true, storage: store.database.kind });
+      } catch {
+        // Public readiness responses omit driver and connection details.
+      } finally {
+        clearTimeout(timeout);
+      }
+      res.status(503).json({ ok: false });
     }),
+  );
+  app.get(
+    "/api/catalog",
+    asyncRoute(async (req, res) => res.json(await store.catalog())),
+  );
+  app.get(
+    "/api/admin/session",
+    asyncRoute(async (req, res) =>
+      res.json({
+        admin: (await session(req)) ?? null,
+        setupRequired: !(await store.firstAdmin()),
+      }),
+    ),
   );
   app.post(
     "/api/admin/setup",
     rateLimit(5, 15 * 60 * 1000),
     asyncRoute(async (req, res) => {
-      if (store.db.prepare("SELECT id FROM admins LIMIT 1").get())
+      if (await store.firstAdmin())
         throw new ApiError(
           409,
           "ALREADY_CONFIGURED",
@@ -245,29 +295,23 @@ export function createApp({
       const digest = await passwordHash(password);
       const id = randomUUID();
       // Recheck after asynchronous hashing to prevent simultaneous bootstrap requests.
-      store.transaction(() => {
-        if (store.db.prepare("SELECT id FROM admins LIMIT 1").get())
+      await store.transaction(async () => {
+        if (await store.firstAdmin())
           throw new ApiError(
             409,
             "ALREADY_CONFIGURED",
             "Yönetici hesabı zaten oluşturulmuş.",
           );
-        store.db
-          .prepare("INSERT INTO admins VALUES (?,?,?,?)")
-          .run(id, email, digest, new Date().toISOString());
-        store.db
-          .prepare("INSERT INTO admin_security(admin_id) VALUES (?)")
-          .run(id);
-        store.audit(id, "admin.setup", id);
+        await store.insertAdmin(id, email, digest, new Date().toISOString());
+        await store.insertAdminSecurity(id);
+        await store.audit(id, "admin.setup", id);
       });
       bootstrapToken = undefined;
       if (existsSync(bootstrapFile)) unlinkSync(bootstrapFile);
-      const token = makeSession(res, id);
-      res
-        .status(201)
-        .json({
-          admin: session({ headers: { cookie: `ticket_admin=${token}` } }),
-        });
+      const token = await makeSession(res, id);
+      res.status(201).json({
+        admin: await session({ headers: { cookie: `ticket_admin=${token}` } }),
+      });
     }),
   );
   const dummyHash = passwordHash(randomBytes(32).toString("hex"));
@@ -277,9 +321,7 @@ export function createApp({
     asyncRoute(async (req, res) => {
       const email = text(req.body.email, "E-posta", 254, true).toLowerCase(),
         password = text(req.body.password, "Parola", 128, true);
-      const admin = store.db
-        .prepare("SELECT * FROM admins WHERE email=?")
-        .get(email);
+      const admin = await store.adminByEmail(email);
       const valid = await passwordMatches(
         password,
         admin?.password_hash ?? (await dummyHash),
@@ -297,31 +339,27 @@ export function createApp({
           "E-posta veya parola hatalı.",
         );
       if (!admin.password_hash.startsWith("argon2id:"))
-        store.db
-          .prepare("UPDATE admins SET password_hash=? WHERE id=?")
-          .run(await passwordHash(password), admin.id);
-      const token = makeSession(res, admin.id);
+        await store.setAdminPassword(await passwordHash(password), admin.id);
+      const token = await makeSession(res, admin.id);
       res.json({
-        admin: session({ headers: { cookie: `ticket_admin=${token}` } }),
+        admin: await session({ headers: { cookie: `ticket_admin=${token}` } }),
       });
     }),
   );
-  const requirePasswordSession = (req, res, next) => {
-    req.admin = session(req);
+  const requirePasswordSession = asyncRoute(async (req, res, next) => {
+    req.admin = await session(req);
     if (!req.admin)
-      return res
-        .status(401)
-        .json({
-          code: "UNAUTHORIZED",
-          message: "Önce parolanızla giriş yapın.",
-        });
+      return res.status(401).json({
+        code: "UNAUTHORIZED",
+        message: "Önce parolanızla giriş yapın.",
+      });
     next();
-  };
+  });
   app.post(
     "/api/admin/mfa/enroll",
     rateLimit(5, 15 * 60 * 1000),
     requirePasswordSession,
-    (req, res) => {
+    asyncRoute(async (req, res) => {
       if (req.admin.mfaEnabled || req.admin.mfaVerified)
         throw new ApiError(
           409,
@@ -329,89 +367,86 @@ export function createApp({
           "İki aşamalı doğrulama zaten etkin.",
         );
       const secret = newTotpSecret();
-      store.db
-        .prepare(
-          "UPDATE session_security SET pending_secret=? WHERE token_hash=?",
-        )
-        .run(seal(secret, mfaKey, req.admin.id), hash(cookieToken(req)));
+      await store.setPendingMfa(
+        seal(secret, mfaKey, req.admin.id),
+        hash(cookieToken(req)),
+      );
       res.json({
         secret,
         uri: `otpauth://totp/${encodeURIComponent(`Cozi Home:${req.admin.email}`)}?secret=${secret}&issuer=Cozi%20Home&algorithm=SHA1&digits=6&period=30`,
       });
-    },
+    }),
   );
   app.post(
     "/api/admin/mfa/verify",
     rateLimit(8, 15 * 60 * 1000),
     requirePasswordSession,
-    (req, res) => {
-      if (req.admin.mfaVerified)
-        throw new ApiError(
-          409,
-          "MFA_ALREADY_VERIFIED",
-          "Oturum zaten doğrulanmış.",
-        );
-      const security = store.db
-        .prepare("SELECT * FROM admin_security WHERE admin_id=?")
-        .get(req.admin.id);
-      const pending = store.db
-        .prepare(
-          "SELECT pending_secret FROM session_security WHERE token_hash=?",
-        )
-        .get(hash(cookieToken(req)));
-      const encrypted = security.mfa_secret || pending?.pending_secret;
-      const step = encrypted
-        ? verifyTotp(
-            unseal(encrypted, mfaKey, req.admin.id),
-            req.body.code,
-            security.last_totp_step,
-          )
-        : null;
-      if (step === null)
-        throw new ApiError(
-          401,
-          "INVALID_MFA_CODE",
-          "Doğrulama kodu geçersiz veya daha önce kullanılmış.",
-        );
-      store.transaction(() => {
-        store.db
-          .prepare(
-            "UPDATE admin_security SET mfa_secret=?,last_totp_step=? WHERE admin_id=?",
-          )
-          .run(encrypted, step, req.admin.id);
-        // Rotate the cookie and invalidate every password-only challenge for this account.
-        store.db
-          .prepare(
-            "DELETE FROM admin_sessions WHERE admin_id=? AND token_hash IN (SELECT token_hash FROM session_security WHERE verified=0)",
-          )
-          .run(req.admin.id);
-        store.audit(
-          req.admin.id,
+    asyncRoute(async (req, res) => {
+      const token = await store.transaction(async () => {
+        const admin = await session(req);
+        if (!admin || admin.mfaVerified) {
+          throw new ApiError(
+            401,
+            "INVALID_MFA_CODE",
+            "Doğrulama oturumu geçersiz veya kullanılmış.",
+          );
+        }
+        const security = await store.adminSecurity(admin.id);
+        const pending = await store.pendingMfa(hash(cookieToken(req)));
+        const encrypted = security.mfa_secret || pending?.pending_secret;
+        const step = encrypted
+          ? verifyTotp(
+              unseal(encrypted, mfaKey, admin.id),
+              req.body.code,
+              security.last_totp_step,
+            )
+          : null;
+        if (step === null)
+          throw new ApiError(
+            401,
+            "INVALID_MFA_CODE",
+            "Doğrulama kodu geçersiz veya daha önce kullanılmış.",
+          );
+        await store.setAdminMfa(encrypted, step, admin.id);
+        await store.deleteUnverifiedSessions(admin.id);
+        await store.audit(
+          admin.id,
           security.mfa_secret ? "admin.login" : "admin.mfa_enabled",
-          req.admin.id,
+          admin.id,
         );
-        const token = makeSession(res, req.admin.id, true);
-        res.json({
-          admin: session({ headers: { cookie: `ticket_admin=${token}` } }),
-        });
+        return persistSession(admin.id, true);
       });
-    },
+      setAdminCookie(res, token, true);
+      res.json({
+        admin: await session({ headers: { cookie: "ticket_admin=" + token } }),
+      });
+    }),
   );
-  app.post("/api/admin/logout", requirePasswordSession, (req, res) => {
-    store.db
-      .prepare("DELETE FROM admin_sessions WHERE token_hash=?")
-      .run(hash(cookieToken(req)));
-    res.clearCookie("ticket_admin", {
-      path: "/api/admin",
-      httpOnly: true,
-      sameSite: "strict",
-      secure: secureCookies,
-    });
-    res.json({ ok: true });
-  });
+  app.post(
+    "/api/admin/logout",
+    requirePasswordSession,
+    asyncRoute(async (req, res) => {
+      await store.deleteAdminSession(hash(cookieToken(req)));
+      res.clearCookie("ticket_admin", {
+        path: "/api/admin",
+        httpOnly: true,
+        sameSite: "strict",
+        secure: secureCookies,
+      });
+      res.json({ ok: true });
+    }),
+  );
   app.use("/api/admin", rateLimit(120, 60 * 1000));
-  app.get("/api/admin/products", requireAdmin, permit("catalog"), (req, res) =>
-    res.json({ products: store.products(), categories: store.categories() }),
+  app.get(
+    "/api/admin/products",
+    requireAdmin,
+    permit("catalog"),
+    asyncRoute(async (req, res) =>
+      res.json({
+        products: await store.products(),
+        categories: await store.categories(),
+      }),
+    ),
   );
   const productAudit = (product) => ({
     version: product.version,
@@ -422,35 +457,45 @@ export function createApp({
       stockQuantity: v.stockQuantity,
     })),
   });
-  app.post("/api/admin/products", requireAdmin, permit("catalog"), (req, res) =>
-    res.status(201).json(
-      store.audited(
-        req.admin.id,
-        "product.create",
-        null,
-        () => store.saveProduct(req.body),
-        (result) => ({ after: productAudit(result) }),
-      ),
-    ),
+  app.post(
+    "/api/admin/products",
+    requireAdmin,
+    permit("catalog"),
+    asyncRoute(async (req, res) => {
+      await requireStoredImages(productImageReferences(req.body));
+      res.status(201).json(
+        await store.audited(
+          req.admin.id,
+          "product.create",
+          null,
+          () => store.saveProduct(req.body),
+          (result) => ({ after: productAudit(result) }),
+        ),
+      );
+    }),
   );
   app.put(
     "/api/admin/products/:id",
     requireAdmin,
     permit("catalog"),
-    (req, res) => {
-      const before = productAudit(store.product(req.params.id));
+    asyncRoute(async (req, res) => {
+      await requireStoredImages(productImageReferences(req.body));
+      let before;
       res.json(
-        store.audited(
+        await store.audited(
           req.admin.id,
           "product.update",
           req.params.id,
-          () => store.saveProduct(req.body, req.params.id),
+          async () => {
+            before = productAudit(await store.product(req.params.id));
+            return store.saveProduct(req.body, req.params.id);
+          },
           (result) => ({ before, after: productAudit(result) }),
         ),
       );
-    },
+    }),
   );
-  const saveCategory = (req, res) => {
+  const saveCategory = asyncRoute(async (req, res) => {
     const id = text(
       req.params.id || req.body.id,
       "Kategori bağlantısı",
@@ -459,7 +504,9 @@ export function createApp({
     );
     if (id === "all" || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id))
       fail("Geçerli kategori bağlantısı girin.");
-    const exists = store.categories().some((category) => category.id === id);
+    const exists = (await store.categories()).some(
+      (category) => category.id === id,
+    );
     if (exists && !req.params.id)
       throw new ApiError(
         409,
@@ -490,11 +537,15 @@ export function createApp({
         ]),
       ),
     };
-    store.audited(req.admin.id, "category.save", id, () =>
-      store.writeCategory(category),
+    await requireStoredImages([category.image]);
+    await store.audited(
+      req.admin.id,
+      "category.save",
+      id,
+      async () => await store.writeCategory(category),
     );
     res.status(req.params.id ? 200 : 201).json(category);
-  };
+  });
   app.post(
     "/api/admin/categories",
     requireAdmin,
@@ -516,91 +567,103 @@ export function createApp({
       type: ["image/png", "image/jpeg", "image/webp"],
       limit: "5mb",
     }),
-    (req, res) => {
+    asyncRoute(async (req, res) => {
       const bytes = req.body;
       if (!Buffer.isBuffer(bytes) || bytes.length < 12)
         fail("PNG, JPEG veya WebP görseli yükleyin.");
-      let extension, mime;
-      if (
-        bytes
-          .subarray(0, 8)
-          .equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))
-      ) {
-        extension = "png";
-        mime = "image/png";
-      } else if (bytes[0] === 255 && bytes[1] === 216 && bytes[2] === 255) {
-        extension = "jpg";
-        mime = "image/jpeg";
-      } else if (
-        bytes.toString("ascii", 0, 4) === "RIFF" &&
-        bytes.toString("ascii", 8, 12) === "WEBP"
-      ) {
-        extension = "webp";
-        mime = "image/webp";
-      } else fail("Dosya geçerli bir PNG, JPEG veya WebP görseli değil.");
+      const mime = imageContentMime(bytes);
+      if (!mime) fail("Dosya geçerli bir PNG, JPEG veya WebP görseli değil.");
+      const extension = mime === "image/jpeg" ? "jpg" : mime.slice(6);
       if (req.get("content-type") !== mime)
         fail("Dosya türü ile görsel içeriği uyuşmuyor.");
       const id = randomUUID(),
         filename = `${id}.${extension}`,
         url = `/uploads/${filename}`;
-      writeFileSync(join(dataDirectory, "uploads", filename), bytes, {
-        flag: "wx",
-      });
+      await images.put(filename, bytes);
       try {
-        store.audited(
+        await store.audited(
           req.admin.id,
           "upload.create",
           id,
-          () =>
-            store.db
-              .prepare("INSERT INTO uploads VALUES (?,?,?,?,?,?)")
-              .run(
-                id,
-                url,
-                mime,
-                bytes.length,
-                req.admin.id,
-                new Date().toISOString(),
-              ),
+          async () =>
+            await store.insertUpload(
+              id,
+              url,
+              mime,
+              bytes.length,
+              req.admin.id,
+              new Date().toISOString(),
+            ),
           { mime, size: bytes.length },
         );
       } catch (error) {
-        unlinkSync(join(dataDirectory, "uploads", filename));
+        try {
+          if (!(await store.uploadById(id))) await images.remove(filename);
+        } catch {
+          console.error(
+            JSON.stringify({
+              event: "upload_cleanup_pending",
+              requestId: req.requestId,
+            }),
+          );
+        }
         throw error;
       }
       res.status(201).json({ url });
-    },
+    }),
   );
   const receipt = ({ accessToken, ...order }) => order;
-  app.get("/api/admin/orders", requireAdmin, permit("orders"), (req, res) =>
-    res.json({ orders: store.orders().map(receipt) }),
+  app.get(
+    "/api/admin/orders",
+    requireAdmin,
+    permit("orders"),
+    asyncRoute(async (req, res) =>
+      res.json({ orders: (await store.orders()).map(receipt) }),
+    ),
   );
-  app.patch("/api/admin/orders/:id/status", requireAdmin, (req, res) => {
-    requirePermission(
-      req.admin,
-      req.body.status === "cancelled" ? "cancel" : "fulfillment",
-    );
-    res.json(
-      receipt(
-        store.audited(req.admin.id, "order.status", req.params.id, () => {
-          const updated = store.updateOrderStatus(
+  app.patch(
+    "/api/admin/orders/:id/status",
+    requireAdmin,
+    asyncRoute(async (req, res) => {
+      requirePermission(
+        req.admin,
+        req.body.status === "cancelled" ? "cancel" : "fulfillment",
+      );
+      res.json(
+        receipt(
+          await store.audited(
+            req.admin.id,
+            "order.status",
             req.params.id,
-            req.body.status,
-          );
-          store.audit(req.admin.id, "order.status_value", req.params.id, {
-            status: updated.status,
-          });
-          return updated;
-        }),
-      ),
-    );
-  });
-  app.get("/api/admin/audit", requireAdmin, permit("audit"), (req, res) =>
-    res.json({
-      events: store.db
-        .prepare("SELECT * FROM audit_events ORDER BY rowid DESC LIMIT 200")
-        .all(),
+            async () => {
+              const updated = await store.updateOrderStatus(
+                req.params.id,
+                req.body.status,
+              );
+              await store.audit(
+                req.admin.id,
+                "order.status_value",
+                req.params.id,
+                {
+                  status: updated.status,
+                },
+              );
+              return updated;
+            },
+          ),
+        ),
+      );
     }),
+  );
+  app.get(
+    "/api/admin/audit",
+    requireAdmin,
+    permit("audit"),
+    asyncRoute(async (req, res) =>
+      res.json({
+        events: await store.auditEvents(),
+      }),
+    ),
   );
   const guestCookieOptions = {
     httpOnly: true,
@@ -609,139 +672,177 @@ export function createApp({
     path: "/api",
     maxAge: 7 * 86400000,
   };
-  const guestHash = (req) => {
+  const guestHash = async (req) => {
     const token = readCookie(req, "ticket_guest");
     return token
-      ? store.db
-          .prepare(
-            "SELECT token_hash FROM guest_sessions WHERE token_hash=? AND expires_at>?",
-          )
-          .get(hash(token), Date.now())?.token_hash
+      ? (await store.activeGuest(hash(token), Date.now()))?.token_hash
       : null;
   };
-  app.post("/api/guest/session", rateLimit(30, 60 * 1000), (req, res) => {
-    const existing = guestHash(req);
-    if (existing) {
-      let cart = store.cart(existing);
-      if (cart.version === 0) {
-        store.db
-          .prepare(
-            "INSERT OR IGNORE INTO guest_carts (guest_hash, version, import_warnings_json, updated_at) VALUES (?, 1, '[]', ?)",
-          )
-          .run(existing, new Date().toISOString());
-        cart = store.cart(existing);
+  app.post(
+    "/api/guest/session",
+    rateLimit(30, 60 * 1000),
+    asyncRoute(async (req, res) => {
+      const existing = await guestHash(req);
+      if (existing) {
+        let cart = await store.cart(existing);
+        if (cart.version === 0) {
+          await store.ensureGuestCart(existing, new Date().toISOString());
+          cart = await store.cart(existing);
+        }
+        return res.status(200).json(cart);
       }
-      return res.status(200).json(cart);
-    }
-    const token = randomBytes(32).toString("base64url");
-    const owner = hash(token);
-    const cart = store.createGuestSession(owner, Date.now() + 7 * 86400000);
-    res.cookie("ticket_guest", token, guestCookieOptions);
-    res.status(201).json(cart);
-  });
-  app.get("/api/cart", rateLimit(120, 60 * 1000), (req, res) => {
-    res.json(store.cart(guestHash(req)));
-  });
-  app.post("/api/cart/items", rateLimit(60, 60 * 1000), (req, res) => {
-    let mintedToken = null;
-    const cart = store.addCartItem(guestHash(req), req.body, () => {
-      mintedToken = randomBytes(32).toString("base64url");
-      const owner = hash(mintedToken);
-      store.db
-        .prepare(
-          "INSERT INTO guest_sessions (token_hash, expires_at) VALUES (?, ?)",
-        )
-        .run(owner, Date.now() + 7 * 86400000);
-      return owner;
-    });
-    if (mintedToken)
-      res.cookie("ticket_guest", mintedToken, guestCookieOptions);
-    res.json(cart);
-  });
+      const token = randomBytes(32).toString("base64url");
+      const owner = hash(token);
+      const cart = await store.createGuestSession(
+        owner,
+        Date.now() + 7 * 86400000,
+      );
+      res.cookie("ticket_guest", token, guestCookieOptions);
+      res.status(201).json(cart);
+    }),
+  );
+  app.get(
+    "/api/cart",
+    rateLimit(120, 60 * 1000),
+    asyncRoute(async (req, res) => {
+      res.json(await store.cart(await guestHash(req)));
+    }),
+  );
+  app.post(
+    "/api/cart/items",
+    rateLimit(60, 60 * 1000),
+    asyncRoute(async (req, res) => {
+      let mintedToken = null;
+      const cart = await store.addCartItem(
+        await guestHash(req),
+        req.body,
+        async () => {
+          mintedToken = randomBytes(32).toString("base64url");
+          const owner = hash(mintedToken);
+          await store.insertGuestSession(owner, Date.now() + 7 * 86400000);
+          return owner;
+        },
+      );
+      if (mintedToken)
+        res.cookie("ticket_guest", mintedToken, guestCookieOptions);
+      res.json(cart);
+    }),
+  );
   app.patch(
     "/api/cart/items/:variantId",
     rateLimit(60, 60 * 1000),
-    (req, res) => {
+    asyncRoute(async (req, res) => {
       res.json(
-        store.updateCartItem(guestHash(req), req.params.variantId, req.body),
+        await store.updateCartItem(
+          await guestHash(req),
+          req.params.variantId,
+          req.body,
+        ),
       );
-    },
+    }),
   );
   app.delete(
     "/api/cart/items/:variantId",
     rateLimit(60, 60 * 1000),
-    (req, res) => {
+    asyncRoute(async (req, res) => {
       res.json(
-        store.removeCartItem(guestHash(req), req.params.variantId, req.body),
+        await store.removeCartItem(
+          await guestHash(req),
+          req.params.variantId,
+          req.body,
+        ),
       );
-    },
+    }),
   );
-  app.delete("/api/cart/warnings", rateLimit(30, 60 * 1000), (req, res) => {
-    res.json(store.clearImportWarnings(guestHash(req), req.body));
-  });
-  app.delete("/api/cart", rateLimit(30, 60 * 1000), (req, res) => {
-    res.json(store.clearCart(guestHash(req), req.body));
-  });
-  app.post("/api/cart/import", rateLimit(10, 60 * 1000), (req, res) => {
-    res.json(
-      store.importCartItems(
-        guestHash(req),
-        req.body,
-        req.get("idempotency-key"),
-      ),
-    );
-  });
-  app.post("/api/orders", rateLimit(30, 60 * 1000), (req, res) => {
-    if (production)
-      return res
-        .status(503)
-        .json({
+  app.delete(
+    "/api/cart/warnings",
+    rateLimit(30, 60 * 1000),
+    asyncRoute(async (req, res) => {
+      res.json(await store.clearImportWarnings(await guestHash(req), req.body));
+    }),
+  );
+  app.delete(
+    "/api/cart",
+    rateLimit(30, 60 * 1000),
+    asyncRoute(async (req, res) => {
+      res.json(await store.clearCart(await guestHash(req), req.body));
+    }),
+  );
+  app.post(
+    "/api/cart/import",
+    rateLimit(10, 60 * 1000),
+    asyncRoute(async (req, res) => {
+      res.json(
+        await store.importCartItems(
+          await guestHash(req),
+          req.body,
+          req.get("idempotency-key"),
+        ),
+      );
+    }),
+  );
+  app.post(
+    "/api/orders",
+    rateLimit(30, 60 * 1000),
+    asyncRoute(async (req, res) => {
+      if (production)
+        return res.status(503).json({
           code: "DEMO_CHECKOUT_DISABLED",
           message:
             "Gerçek ödeme entegrasyonu tamamlanana kadar siparişler kapalıdır.",
         });
-    const owner = guestHash(req);
-    res
-      .status(201)
-      .json(
-        receipt(store.createOrder(req.body, req.get("idempotency-key"), owner)),
-      );
-  });
-  app.get("/api/orders", rateLimit(60, 60 * 1000), (req, res) => {
-    const owner = guestHash(req);
-    const rows = owner
-      ? store.db
-          .prepare(
-            "SELECT order_id FROM order_owners WHERE guest_hash=? ORDER BY rowid DESC LIMIT 50",
-          )
-          .all(owner)
-      : [];
-    res.json({ orders: rows.map((row) => receipt(store.order(row.order_id))) });
-  });
-  app.post("/api/guest/logout", rateLimit(30, 60 * 1000), (req, res) => {
-    const owner = guestHash(req);
-    if (owner) store.logoutGuest(owner);
-    res.clearCookie("ticket_guest", {
-      httpOnly: true,
-      secure: secureCookies,
-      sameSite: "strict",
-      path: "/api",
-    });
-    res.json({ ok: true });
-  });
-  app.get("/api/orders/:id", rateLimit(60, 60 * 1000), (req, res) => {
-    const owner = guestHash(req);
-    if (
-      !owner ||
-      !store.db
-        .prepare(
-          "SELECT order_id FROM order_owners WHERE order_id=? AND guest_hash=?",
-        )
-        .get(req.params.id, owner)
-    )
-      throw new ApiError(404, "NOT_FOUND", "Sipariş bulunamadı.");
-    res.json(receipt(store.order(req.params.id)));
-  });
+      const owner = await guestHash(req);
+      res
+        .status(201)
+        .json(
+          receipt(
+            await store.createOrder(
+              req.body,
+              req.get("idempotency-key"),
+              owner,
+            ),
+          ),
+        );
+    }),
+  );
+  app.get(
+    "/api/orders",
+    rateLimit(60, 60 * 1000),
+    asyncRoute(async (req, res) => {
+      const owner = await guestHash(req);
+      const rows = owner ? await store.guestOrderIds(owner) : [];
+      res.json({
+        orders: await Promise.all(
+          rows.map(async (row) => receipt(await store.order(row.order_id))),
+        ),
+      });
+    }),
+  );
+  app.post(
+    "/api/guest/logout",
+    rateLimit(30, 60 * 1000),
+    asyncRoute(async (req, res) => {
+      const owner = await guestHash(req);
+      if (owner) await store.logoutGuest(owner);
+      res.clearCookie("ticket_guest", {
+        httpOnly: true,
+        secure: secureCookies,
+        sameSite: "strict",
+        path: "/api",
+      });
+      res.json({ ok: true });
+    }),
+  );
+  app.get(
+    "/api/orders/:id",
+    rateLimit(60, 60 * 1000),
+    asyncRoute(async (req, res) => {
+      const owner = await guestHash(req);
+      if (!owner || !(await store.guestOwnsOrder(req.params.id, owner)))
+        throw new ApiError(404, "NOT_FOUND", "Sipariş bulunamadı.");
+      res.json(receipt(await store.order(req.params.id)));
+    }),
+  );
   app.use("/api", (req, res) =>
     res.status(404).json({ code: "NOT_FOUND", message: "İşlem bulunamadı." }),
   );

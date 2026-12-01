@@ -41,7 +41,7 @@ test("GET /api/cart is pure read: no session minted when anonymous and no silent
   // Reduce stock to 1 in DB -> GET must NOT mutate cart_items, must expose availability warning
   const updated = structuredClone(product);
   updated.variants[0].stockQuantity = 1;
-  store.saveProduct(updated, updated.id);
+  (await store.saveProduct(updated, updated.id));
 
   const afterStockDrop = await shopper.call("/api/cart");
   assert.equal(afterStockDrop.response.status, 200);
@@ -58,9 +58,9 @@ test("GET /api/cart is pure read: no session minted when anonymous and no silent
   );
 
   // Archive product -> GET still does not delete row, marks unavailable
-  const archived = structuredClone(store.product(product.id));
+  const archived = structuredClone((await store.product(product.id)));
   archived.status = "archived";
-  store.saveProduct(archived, archived.id);
+  (await store.saveProduct(archived, archived.id));
 
   const afterArchive = await shopper.call("/api/cart");
   assert.equal(afterArchive.data.items.length, 1);
@@ -378,7 +378,7 @@ test("cart isolation, CSRF rejection, atomic logout with concurrent request and 
   );
   assert.equal(afterLogoutOrder.response.status, 400);
   assert.equal(afterLogoutOrder.data.code, "EMPTY_CART");
-  assert.equal(store.orders().length, 1);
+  assert.equal((await store.orders()).length, 1);
 
   // Expired session cleanup preserves order-owning sessions while purging their carts
   const expiredHash = hash("expired-without-orders");
@@ -418,34 +418,34 @@ test("schema migration v2 -> v3, v3 reopen, future version rejection, and backup
 
   const dbPath = join(dir, "ticket.sqlite");
   // Create a v2-like database first
-  const initial = new Store(dbPath);
-  const product = initial.products().find((p) => p.variants[0].stockQuantity > 0);
+  const initial = (await Store.open(dbPath));
+  const product = (await initial.products()).find((p) => p.variants[0].stockQuantity > 0);
   initial.db.exec("DROP TABLE cart_imports; DROP TABLE cart_items; DROP TABLE guest_carts;");
   initial.db.exec("PRAGMA user_version = 2");
   initial.close();
 
   // Reopen -> migrates cleanly from v2 to v3
-  const migrated = new Store(dbPath);
+  const migrated = (await Store.open(dbPath));
   assert.equal(
     migrated.db.prepare("PRAGMA user_version").get().user_version,
     SCHEMA_VERSION,
   );
   const sessionHash = hash("migration-session");
-  migrated.createGuestSession(sessionHash, Date.now() + 3600000);
-  migrated.addCartItem(sessionHash, {
+  (await migrated.createGuestSession(sessionHash, Date.now() + 3600000));
+  (await migrated.addCartItem(sessionHash, {
     variantId: product.variants[0].id,
     quantity: 1,
     expectedVersion: 1,
-  });
+  }));
   migrated.close();
 
   // Reopen v3 -> idempotent, preserves cart and version
-  const reopened = new Store(dbPath);
+  const reopened = (await Store.open(dbPath));
   assert.equal(
     reopened.db.prepare("PRAGMA user_version").get().user_version,
     SCHEMA_VERSION,
   );
-  assert.equal(reopened.cart(sessionHash).items.length, 1);
+  assert.equal((await reopened.cart(sessionHash)).items.length, 1);
 
   // Backup and restore into a separate directory
   const backupDir = join(dir, "backup");
@@ -467,13 +467,13 @@ test("schema migration v2 -> v3, v3 reopen, future version rejection, and backup
   reopened.close();
 
   restoreBackup(backupDir, restoredDir);
-  const restored = new Store(join(restoredDir, "ticket.sqlite"), { seed: false });
-  assert.equal(restored.cart(sessionHash).items.length, 1);
+  const restored = (await Store.open(join(restoredDir, "ticket.sqlite"), { seed: false }));
+  assert.equal((await restored.cart(sessionHash)).items.length, 1);
   restored.close();
 
   // Future schema version (> SCHEMA_VERSION) must be safely rejected
   const raw = new DatabaseSync(dbPath);
   raw.exec("PRAGMA user_version = 99");
   raw.close();
-  assert.throws(() => new Store(dbPath), /Unsupported database schema version 99/);
+  await assert.rejects(() => Store.open(dbPath), /Unsupported database schema version 99/);
 });

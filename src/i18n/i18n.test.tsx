@@ -4,8 +4,8 @@ import assert from "node:assert/strict";
 import { renderToStaticMarkup } from "react-dom/server";
 import { Store } from "../../server/store.mjs";
 import { CatalogProvider } from "../CatalogProvider.tsx";
-const fixtureStore = new Store(":memory:");
-const catalog = fixtureStore.catalog();
+const fixtureStore = await Store.open(":memory:");
+const catalog = await fixtureStore.catalog();
 fixtureStore.close();
 const PRODUCTS = [...catalog.products].sort((a, b) => a.id.localeCompare(b.id));
 const CATEGORIES = catalog.categories.filter(

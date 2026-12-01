@@ -20,13 +20,13 @@ export const customer = {
 };
 export async function fixture(t, options = {}) {
   const directory = mkdtempSync(join(tmpdir(), "ticket-security-"));
-  const store = new Store(join(directory, "ticket.sqlite"));
-  const { app } = createApp({
+  const store = (await Store.open(join(directory, "ticket.sqlite")));
+  const { app } = (await createApp({
     dataDirectory: directory,
     store,
     setupToken: "security-test-bootstrap",
     ...options,
-  });
+  }));
   const server = app.listen(0, "127.0.0.1");
   await once(server, "listening");
   const base = `http://127.0.0.1:${server.address().port}`;
@@ -67,7 +67,7 @@ export async function fixture(t, options = {}) {
       },
     };
   }
-  const product = store.products().find((p) => p.variants[0].stockQuantity > 0);
+  const product = (await store.products()).find((p) => p.variants[0].stockQuantity > 0);
   const body = {
     customer,
     items: [

@@ -6,7 +6,7 @@ import { validateProduct } from "./validation.mjs";
 
 // Explicit, one-time catalogue replacement. Existing accounts, orders, uploads,
 // custom products and historical order snapshots are preserved.
-export function migrateCozi(store) {
+export async function migrateCozi(store) {
   if (
     store.db
       .prepare("SELECT value FROM settings WHERE key=?")
@@ -16,7 +16,7 @@ export function migrateCozi(store) {
   const seed = JSON.parse(
     readFileSync(new URL("./seed/catalog.json", import.meta.url), "utf8"),
   );
-  return store.transaction(() => {
+  return await store.transaction(async () => {
     const previous = store.db
       .prepare(
         "SELECT COUNT(*) AS count FROM products WHERE id GLOB 'tk-[0-9][0-9]'",
@@ -33,16 +33,19 @@ export function migrateCozi(store) {
           .prepare("SELECT id FROM categories WHERE id=?")
           .get(category.id)
       )
-        store.writeCategory(category);
+        await store.writeCategory(category);
     }
-    const categoryIds = store.categories().map((c) => c.id);
+    const categoryIds = (await store.categories()).map((c) => c.id);
     let added = 0;
     for (const product of seed.products) {
       if (
         store.db.prepare("SELECT id FROM products WHERE id=?").get(product.id)
       )
         continue;
-      store.writeProduct(validateProduct(product, categoryIds), product.id);
+      await store.writeProduct(
+        validateProduct(product, categoryIds),
+        product.id,
+      );
       added++;
     }
     store.db
@@ -56,11 +59,11 @@ if (
   process.argv[1] &&
   resolve(process.argv[1]) === fileURLToPath(import.meta.url)
 ) {
-  const store = new Store(
+  const store = await Store.open(
     resolve(process.env.DATA_DIRECTORY || "storage", "ticket.sqlite"),
   );
   try {
-    console.log(JSON.stringify(migrateCozi(store)));
+    console.log(JSON.stringify(await migrateCozi(store)));
   } finally {
     store.close();
   }

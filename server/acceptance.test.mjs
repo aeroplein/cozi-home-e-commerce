@@ -48,7 +48,7 @@ test("TC-ORD-010 quantity boundaries reject invalid values without changing busi
   const { store, client, product } = await fixture(t);
   const shopper = client(),
     before = businessCounts(store),
-    original = store.product(product.id);
+    original = (await store.product(product.id));
   for (const [label, quantity] of [
     ["zero", 0],
     ["negative", -1],
@@ -66,7 +66,7 @@ test("TC-ORD-010 quantity boundaries reject invalid values without changing busi
       assert.equal(response.response.status, 400);
       assert.equal(response.data.code, "VALIDATION_ERROR");
       assert.deepEqual(businessCounts(store), before);
-      assert.deepEqual(store.product(product.id), original);
+      assert.deepEqual((await store.product(product.id)), original);
     });
   }
 });
@@ -103,7 +103,7 @@ test("TC-ORD-012 a failure after stock writes rolls back the whole order and all
   const shopper = client(),
     key = randomUUID(),
     before = businessCounts(store),
-    original = store.product(product.id);
+    original = (await store.product(product.id));
   const { body: orderBody } = await prepareCartOrder(shopper, product);
   // Fault injection is limited to this fixture's disposable database.
   store.db.exec(
@@ -114,14 +114,14 @@ test("TC-ORD-012 a failure after stock writes rolls back the whole order and all
   assert.equal(rejected.data.code, "SERVER_ERROR");
   assert.ok(!JSON.stringify(rejected.data).includes("injected"));
   assert.deepEqual(businessCounts(store), before);
-  assert.deepEqual(store.product(product.id), original);
+  assert.deepEqual((await store.product(product.id)), original);
   assert.equal(store.db.isTransaction, false);
   store.db.exec("DROP TRIGGER qa_payment_failure");
   assert.equal((await order(shopper, orderBody, key)).response.status, 201);
   assert.equal(count(store, "orders"), before.orders + 1);
   assert.equal(count(store, "payment_attempts"), before.payment_attempts + 1);
   assert.equal(
-    store.product(product.id).variants[0].stockQuantity,
+    (await store.product(product.id)).variants[0].stockQuantity,
     original.variants[0].stockQuantity - 1,
   );
 });
@@ -130,7 +130,7 @@ test("TC-ORD-013 concurrent retries with one guest session and key create one or
   const { store, client, product } = await fixture(t);
   const shopper = client();
   const { body: orderBody } = await prepareCartOrder(shopper, product);
-  const before = store.product(product.id).variants[0].stockQuantity,
+  const before = (await store.product(product.id)).variants[0].stockQuantity,
     key = randomUUID();
   const results = await Promise.all([
     order(shopper, orderBody, key),
@@ -143,7 +143,7 @@ test("TC-ORD-013 concurrent retries with one guest session and key create one or
   assert.equal(results[0].data.orderId, results[1].data.orderId);
   assert.equal(count(store, "orders"), 1);
   assert.equal(count(store, "payment_attempts"), 1);
-  assert.equal(store.product(product.id).variants[0].stockQuantity, before - 1);
+  assert.equal((await store.product(product.id)).variants[0].stockQuantity, before - 1);
   const conflict = await order(
     shopper,
     { ...orderBody, customer: { ...customer, fullName: "Different Name" } },
@@ -159,7 +159,7 @@ test("TC-ORD-014 replaying a cancelled order after repricing never resells or ch
     owner = client();
   await authenticate(owner);
   const key = randomUUID(),
-    originalStock = store.product(product.id).variants[0].stockQuantity;
+    originalStock = (await store.product(product.id)).variants[0].stockQuantity;
   const { body: orderBody } = await prepareCartOrder(shopper, product);
   const first = await order(shopper, orderBody, key),
     id = first.data.orderId;
@@ -172,11 +172,11 @@ test("TC-ORD-014 replaying a cancelled order after repricing never resells or ch
     ).response.status,
     200,
   );
-  const updated = store.product(product.id);
-  store.saveProduct(
+  const updated = (await store.product(product.id));
+  (await store.saveProduct(
     { ...updated, priceInKurus: updated.priceInKurus + 10000 },
     updated.id,
-  );
+  ));
   const replay = await order(shopper, orderBody, key);
   assert.equal(replay.response.status, 201);
   assert.equal(replay.data.status, "cancelled");
@@ -190,7 +190,7 @@ test("TC-ORD-014 replaying a cancelled order after repricing never resells or ch
     "cancelled_simulated",
   );
   assert.equal(
-    store.product(product.id).variants[0].stockQuantity,
+    (await store.product(product.id)).variants[0].stockQuantity,
     originalStock,
   );
 });
@@ -221,17 +221,17 @@ test("TC-ORD-015 illegal order transitions preserve status stock payment and aud
           ? []
           : [from])
         assert.equal((await update(state)).response.status, 200);
-      const receipt = store.order(id),
+      const receipt = (await store.order(id)),
         before = businessCounts(store),
         audit = count(store, "audit_events"),
-        snapshot = store.product(product.id);
+        snapshot = (await store.product(product.id));
       const payment = store.db
         .prepare("SELECT * FROM payment_attempts WHERE order_id=?")
         .get(id);
       const response = await update(to);
       assert.equal(response.response.status, 400);
-      assert.deepEqual(store.order(id), receipt);
-      assert.deepEqual(store.product(product.id), snapshot);
+      assert.deepEqual((await store.order(id)), receipt);
+      assert.deepEqual((await store.product(product.id)), snapshot);
       assert.deepEqual(
         store.db
           .prepare("SELECT * FROM payment_attempts WHERE order_id=?")
@@ -469,7 +469,7 @@ test("TC-AUD-010 a failed audit insert rolls back an otherwise valid product edi
   const { store, client, product } = await fixture(t);
   const owner = client();
   await authenticate(owner);
-  const before = store.product(product.id),
+  const before = (await store.product(product.id)),
     audit = count(store, "audit_events"),
     stock = count(store, "stock_movements");
   store.db.exec(
@@ -483,7 +483,7 @@ test("TC-AUD-010 a failed audit insert rolls back an otherwise valid product edi
   );
   assert.equal(rejected.response.status, 500);
   assert.equal(rejected.data.code, "SERVER_ERROR");
-  assert.deepEqual(store.product(product.id), before);
+  assert.deepEqual((await store.product(product.id)), before);
   assert.equal(count(store, "audit_events"), audit);
   assert.equal(count(store, "stock_movements"), stock);
   store.db.exec("DROP TRIGGER qa_audit_failure");
@@ -492,7 +492,7 @@ test("TC-AUD-010 a failed audit insert rolls back an otherwise valid product edi
       .response.status,
     200,
   );
-  assert.equal(store.product(product.id).priceInKurus, payload.priceInKurus);
+  assert.equal((await store.product(product.id)).priceInKurus, payload.priceInKurus);
   assert.equal(count(store, "audit_events"), audit + 1);
 });
 
@@ -523,5 +523,5 @@ test("TC-OPS-010 incomplete or corrupted backups cannot create a restore target"
   writeFileSync(filename, "not a SQLite database");
   assert.throws(() => restoreBackup(source, target));
   assert.equal(existsSync(target), false);
-  assert.ok(store.products().length > 0);
+  assert.ok((await store.products()).length > 0);
 });
