@@ -1,0 +1,153 @@
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join, resolve, sep } from "node:path";
+import test from "node:test";
+import { createClient } from "@libsql/client";
+import { readCatalogBackup, transferCatalog } from "./catalog-transfer.mjs";
+import { libsqlBackend } from "./database.mjs";
+import { localImages } from "./image-storage.mjs";
+import { hash, Store } from "./store.mjs";
+import { orderBodyFromCart } from "./test-support.mjs";
+
+async function scratch(t) {
+  const directory = await mkdtemp(join(tmpdir(), "cozi-transfer-"));
+  t.after(async () => {
+    if (
+      !resolve(directory).startsWith(resolve(tmpdir()) + sep + "cozi-transfer-")
+    )
+      throw Error("Unsafe test cleanup target");
+    await rm(directory, { recursive: true, force: true, maxRetries: 3 });
+  });
+  return directory;
+}
+
+test("libSQL preserves transactions, last-stock protection, replay and audit constraints", async () => {
+  const url = "file::memory:";
+  const store = await Store.open(undefined, {
+    backend: libsqlBackend(createClient({ url })),
+  });
+  try {
+    const product = (await store.products()).find(
+      (p) => p.variants[0].stockQuantity > 0,
+    );
+    const variant = product.variants[0].id;
+    await store.database.run(
+      "UPDATE variants SET stock_quantity=1 WHERE id=?",
+      variant,
+    );
+    const owners = [hash(randomUUID()), hash(randomUUID())];
+    async function prepare(owner) {
+      const empty = await store.createGuestSession(owner, Date.now() + 60_000);
+      return store.addCartItem(owner, {
+        variantId: variant,
+        quantity: 1,
+        expectedVersion: empty.version,
+      });
+    }
+    const carts = [];
+    for (const owner of owners) carts.push(await prepare(owner));
+    const keys = owners.map(() => randomUUID());
+    const bodies = carts.map((cart) => orderBodyFromCart(cart));
+    await store.database.script(`
+    CREATE TRIGGER test_payment_failure BEFORE INSERT ON payment_attempts
+    BEGIN SELECT RAISE(ABORT, 'test rollback'); END;
+  `);
+    await assert.rejects(
+      store.createOrder(bodies[0], keys[0], owners[0]),
+      /test rollback/,
+    );
+    assert.equal((await store.cart(owners[0])).items.length, 1);
+    assert.equal(
+      (await store.product(product.id)).variants[0].stockQuantity,
+      1,
+    );
+    assert.equal((await store.orders()).length, 0);
+    await store.database.script("DROP TRIGGER test_payment_failure;");
+    const outcomes = await Promise.allSettled(
+      owners.map((owner, index) =>
+        store.createOrder(bodies[index], keys[index], owner),
+      ),
+    );
+    const winner = outcomes.findIndex(
+      (result) => result.status === "fulfilled",
+    );
+    assert.equal(
+      outcomes.filter((result) => result.status === "fulfilled").length,
+      1,
+    );
+    assert.equal(outcomes[1 - winner].reason.code, "INSUFFICIENT_STOCK");
+    assert.equal((await store.orders()).length, 1);
+    assert.equal(
+      (await store.product(product.id)).variants[0].stockQuantity,
+      0,
+    );
+    const replay = await store.createOrder(
+      bodies[winner],
+      keys[winner],
+      owners[winner],
+    );
+    assert.equal(replay.orderId, outcomes[winner].value.orderId);
+    await assert.rejects(
+      store.createOrder(bodies[winner], keys[winner], owners[1 - winner]),
+      { code: "IDEMPOTENCY_CONFLICT" },
+    );
+    await store.logoutGuest(owners[1 - winner]);
+    assert.equal(
+      await store.activeGuest(owners[1 - winner], Date.now()),
+      undefined,
+    );
+    await store.audit("fixture", "fixture.create", variant);
+    await assert.rejects(
+      store.database.run("DELETE FROM audit_events"),
+      /append-only/,
+    );
+  } finally {
+    store.close();
+  }
+});
+
+test("catalog backup import preserves referenced photos, excludes accounts and repeats safely", async (t) => {
+  const directory = await scratch(t);
+  const sqlite = await Store.open(join(directory, "ticket.sqlite"));
+  try {
+    await sqlite.insertAdmin(
+      randomUUID(),
+      "fixture@example.test",
+      "fixture",
+      new Date().toISOString(),
+    );
+  } finally {
+    sqlite.close();
+  }
+  await writeFile(
+    join(directory, "manifest.json"),
+    JSON.stringify({
+      completed: true,
+      database: "ticket.sqlite",
+    }),
+  );
+  const data = await readCatalogBackup(directory);
+  assert.ok(data.summary.images > 0);
+  const client = createClient({ url: "file::memory:" });
+  const target = await Store.open(undefined, {
+    seed: false,
+    backend: libsqlBackend(client),
+  });
+  t.after(() => target.close());
+  const images = localImages(join(directory, "target-images"));
+  assert.equal(await transferCatalog(client, images, data), "imported");
+  assert.equal(await transferCatalog(client, images, data), "already-imported");
+  assert.equal((await target.products()).length, data.summary.products);
+  assert.ok(!(await target.firstAdmin()));
+  for (const [name, bytes] of data.images)
+    assert.deepEqual(await images.get(name), bytes);
+  await assert.rejects(
+    transferCatalog(client, images, {
+      ...data,
+      summary: { ...data.summary, identity: "different" },
+    }),
+    /empty/,
+  );
+});

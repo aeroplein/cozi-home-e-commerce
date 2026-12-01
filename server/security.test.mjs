@@ -20,7 +20,8 @@ test("Argon2id hashes are salted and verify legacy scrypt for migration", async 
   const legacy = `${salt}:${scryptSync("legacy-password", salt, 64).toString("hex")}`;
   assert.equal(await passwordMatches("legacy-password", legacy), true);
   // RFC 6238 SHA-1 test vectors, independent of the verifier.
-  const rfcSecret = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ";
+  // RFC 6238 Appendix B public SHA-1 test vector. Not a deployed credential.
+  const rfcSecret = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ"; // gitleaks:allow
   assert.equal(totpCode(rfcSecret, Math.floor(59 / 30), 8), "94287082");
   assert.equal(totpCode(rfcSecret, Math.floor(1111111109 / 30), 8), "07081804");
 });
@@ -68,7 +69,7 @@ test("guest sessions isolate receipts, replay keys and expiry without browser-re
   assert.equal(
     (
       await bob.call(`/api/orders/${id}`, "GET", undefined, {
-        Authorization: `Bearer ${store.orderToken(id)}`,
+        Authorization: `Bearer ${(await store.orderToken(id))}`,
       })
     ).response.status,
     404,
@@ -85,7 +86,7 @@ test("guest sessions isolate receipts, replay keys and expiry without browser-re
     "Idempotency-Key": key,
   });
   assert.equal(replay.data.orderId, id);
-  assert.equal(store.orders().length, 1);
+  assert.equal((await store.orders()).length, 1);
   assert.equal(
     store.db.prepare("SELECT count(*) n FROM payment_attempts").get().n,
     1,
@@ -115,7 +116,7 @@ test("guest sessions isolate receipts, replay keys and expiry without browser-re
     ).response.status,
     404,
   );
-  assert.equal(store.orders().length, 2);
+  assert.equal((await store.orders()).length, 2);
 });
 
 test("MFA challenges cannot administer, expire, rotate cookies and reject a reused TOTP", async (t) => {
@@ -262,10 +263,10 @@ test("roles are checked on every request and audit rows commit with changes", as
   const before = store.db
     .prepare("SELECT count(*) n FROM audit_events")
     .get().n;
-  assert.throws(() =>
-    store.audited(adminId, "product.update", product.id, () => {
+  await assert.rejects(async () =>
+    (await store.audited(adminId, "product.update", product.id, () => {
       throw Error("reject");
-    }),
+    })),
   );
   assert.equal(
     store.db.prepare("SELECT count(*) n FROM audit_events").get().n,
@@ -415,7 +416,7 @@ test("simultaneous requests cannot sell the last item twice", async (t) => {
   const { client, store, product } = await fixture(t);
   const update = structuredClone(product);
   update.variants[0].stockQuantity = 1;
-  store.saveProduct(update, update.id);
+  (await store.saveProduct(update, update.id));
   const buyers = [client(), client()];
   const prepared = await Promise.all(
     buyers.map((user) => prepareCartOrder(user, update, 1)),
@@ -428,6 +429,6 @@ test("simultaneous requests cannot sell the last item twice", async (t) => {
     ),
   );
   assert.deepEqual(outcomes.map((v) => v.response.status).sort(), [201, 409]);
-  assert.equal(store.product(product.id).variants[0].stockQuantity, 0);
-  assert.equal(store.orders().length, 1);
+  assert.equal((await store.product(product.id)).variants[0].stockQuantity, 0);
+  assert.equal((await store.orders()).length, 1);
 });

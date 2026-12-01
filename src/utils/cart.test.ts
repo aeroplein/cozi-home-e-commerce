@@ -15,10 +15,10 @@ test("malformed stored carts cannot crash the storefront", () => {
     assert.deepEqual(readStoredCart(value), []);
 });
 
-test("unphotographed colours never borrow another colour or gallery image", () => {
-  const store = new Store(":memory:");
+test("unphotographed colours never borrow another colour or gallery image", async () => {
+  const store = await Store.open(":memory:");
   try {
-    const product = store.catalog().products.find((p) => p.id === "cozi-01")!;
+    const product = (await store.catalog()).products.find((p) => p.id === "cozi-01")!;
     assert.notEqual(
       variantImage(product, product.colors[0]),
       variantImage(product, product.colors[1]),
@@ -34,11 +34,10 @@ test("unphotographed colours never borrow another colour or gallery image", () =
   }
 });
 
-test("legacy cart colors resolve to current variant IDs and current prices", () => {
-  const store = new Store(":memory:");
+test("legacy cart colors resolve to current variant IDs and current prices", async () => {
+  const store = await Store.open(":memory:");
   try {
-    const product = store
-      .catalog()
+    const product = (await store.catalog())
       .products.find((product) => product.id === "cozi-01")!;
     const items = readStoredCart(
       JSON.stringify([
@@ -58,11 +57,10 @@ test("legacy cart colors resolve to current variant IDs and current prices", () 
   }
 });
 
-test("cart refresh removes unavailable variants and respects current stock limits", () => {
-  const store = new Store(":memory:");
+test("cart refresh removes unavailable variants and respects current stock limits", async () => {
+  const store = await Store.open(":memory:");
   try {
-    const product = store
-      .catalog()
+    const product = (await store.catalog())
       .products.find((product) => product.id === "cozi-03")!;
     const available = product.colors.find((color) => color.inStock)!;
     const unavailable = product.colors.find((color) => !color.inStock)!;

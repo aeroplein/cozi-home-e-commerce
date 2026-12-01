@@ -1,19 +1,36 @@
 import "dotenv/config";
 import { createServer } from "node:http";
-import { resolve } from "node:path";
+import { join, resolve } from "node:path";
+import { tmpdir } from "node:os";
 import express from "express";
 import { createApp } from "./app.mjs";
+import { Store } from "./store.mjs";
+import { tursoBackend } from "./database.mjs";
+import { supabaseImages } from "./image-storage.mjs";
 
 const production = process.env.NODE_ENV === "production";
 const port = Number(process.env.PORT || 3000),
   host = process.env.HOST || "127.0.0.1";
-const dataDirectory = resolve(process.env.DATA_DIRECTORY || "storage");
+const databaseKind = process.env.DATABASE_BACKEND ?? "sqlite";
+const imageKind = process.env.IMAGE_STORAGE_BACKEND ?? "local";
+if (
+  !["sqlite", "turso"].includes(databaseKind) ||
+  !["local", "supabase"].includes(imageKind)
+)
+  throw Error("Unknown database or image storage backend.");
+if ((databaseKind === "turso") !== (imageKind === "supabase"))
+  throw Error("Configure Turso and persistent image storage together.");
+const local = databaseKind === "sqlite";
+const dataDirectory = resolve(
+  process.env.DATA_DIRECTORY ||
+    (local ? "storage" : join(tmpdir(), "cozi-runtime")),
+);
 const allowedOrigins = process.env.PUBLIC_ORIGIN
   ? [process.env.PUBLIC_ORIGIN]
   : [`http://127.0.0.1:${port}`, `http://localhost:${port}`];
 if (production && !process.env.PUBLIC_ORIGIN)
   throw Error("Production requires PUBLIC_ORIGIN (HTTPS origin).");
-if (production && !process.env.DATA_DIRECTORY)
+if (production && local && !process.env.DATA_DIRECTORY)
   throw Error(
     "Production requires an explicit persistent DATA_DIRECTORY, separate from development/test data.",
   );
@@ -23,8 +40,30 @@ if (["true", "1"].includes(process.env.TRUST_PROXY))
   throw Error(
     "TRUST_PROXY must name explicit trusted proxy addresses, not all clients.",
   );
-const { app, store } = createApp({
+const imageStorage = local
+  ? undefined
+  : supabaseImages({
+      url: process.env.SUPABASE_URL,
+      key: process.env.SUPABASE_SECRET_KEY,
+      bucket: process.env.SUPABASE_STORAGE_BUCKET,
+    });
+if (!local && production && !process.env.ADMIN_SETUP_TOKEN)
+  throw Error("Cloud production requires a server-side ADMIN_SETUP_TOKEN.");
+const configuredStore = local
+  ? undefined
+  : await Store.open(undefined, {
+      seed: false,
+      backend: await tursoBackend({
+        url: process.env.TURSO_DATABASE_URL,
+        authToken: process.env.TURSO_AUTH_TOKEN,
+      }),
+    }).catch(() => {
+      throw Error("Turso database initialization failed.");
+    });
+const { app, store } = await createApp({
   dataDirectory,
+  store: configuredStore,
+  imageStorage,
   allowedOrigins,
   setupToken: process.env.ADMIN_SETUP_TOKEN,
   secureCookies: production,
@@ -77,11 +116,12 @@ app.use((error, req, res, next) => {
       '<!doctype html><html lang="tr"><meta charset="utf-8"><title>İşlem tamamlanamadı</title><h1>İşlem tamamlanamadı</h1><p>Lütfen tekrar deneyin.</p><a href="/">Mağazaya dön</a></html>',
     );
 });
+const setupRequired = !(await store.firstAdmin());
 server.listen(port, host, () => {
   console.log(`Cozi Home: http://${host}:${port}`);
   console.log(`Yönetim: http://${host}:${port}/admin`);
-  console.log(`Veritabanı: ${dataDirectory}/ticket.sqlite`);
-  if (!store.db.prepare("SELECT id FROM admins LIMIT 1").get())
+  console.log(`Veritabanı: ${store.database.kind}`);
+  if (setupRequired && !process.env.ADMIN_SETUP_TOKEN)
     console.log(
       `İlk yönetici kurulumu için anahtar: ${dataDirectory}/admin-setup-token.txt (dosyadan okuyun)`,
     );

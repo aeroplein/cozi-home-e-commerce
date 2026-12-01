@@ -51,25 +51,25 @@ const newProduct = () => ({
   ],
 });
 
-test("Cozi migration archives old examples once and preserves custom products", () => {
-  const store = new Store(":memory:");
+test("Cozi migration archives old examples once and preserves custom products", async () => {
+  const store = (await Store.open(":memory:"));
   try {
-    const custom = store.saveProduct(newProduct());
-    const legacy = store.writeProduct(
+    const custom = (await store.saveProduct(newProduct()));
+    const legacy = (await store.writeProduct(
       validateProduct(
         { ...newProduct(), status: "active" },
-        store.categories().map((c) => c.id),
+        (await store.categories()).map((c) => c.id),
       ),
       "tk-01",
-    );
+    ));
     const guest = hash("cozi-migration-guest");
-    store.createGuestSession(guest, Date.now() + 3600000);
-    const cart = store.addCartItem(guest, {
+    (await store.createGuestSession(guest, Date.now() + 3600000));
+    const cart = (await store.addCartItem(guest, {
       variantId: legacy.variants[0].id,
       quantity: 1,
       expectedVersion: 1,
-    });
-    const receipt = store.createOrder(
+    }));
+    const receipt = (await store.createOrder(
       {
         customer,
         cartVersion: cart.version,
@@ -82,16 +82,16 @@ test("Cozi migration archives old examples once and preserves custom products", 
       },
       randomUUID(),
       guest,
-    );
-    assert.equal(migrateCozi(store).migrated, true);
-    assert.equal(store.product("tk-01").status, "archived");
-    assert.equal(store.product(custom.id).status, "draft");
-    assert.deepEqual(store.order(receipt.orderId), receipt);
-    assert.equal(store.product("tk-01").variants[0].stockQuantity, 1);
-    assert.equal(store.catalog().products.length, seed.products.length);
-    const count = store.products().length;
-    assert.deepEqual(migrateCozi(store), { migrated: false });
-    assert.equal(store.products().length, count);
+    ));
+    assert.equal((await migrateCozi(store)).migrated, true);
+    assert.equal((await store.product("tk-01")).status, "archived");
+    assert.equal((await store.product(custom.id)).status, "draft");
+    assert.deepEqual((await store.order(receipt.orderId)), receipt);
+    assert.equal((await store.product("tk-01")).variants[0].stockQuantity, 1);
+    assert.equal((await store.catalog()).products.length, seed.products.length);
+    const count = (await store.products()).length;
+    assert.deepEqual((await migrateCozi(store)), { migrated: false });
+    assert.equal((await store.products()).length, count);
   } finally {
     store.close();
   }
@@ -110,12 +110,12 @@ function cleanup(directory) {
 test("commerce API: authenticated product entry, persistence and orders", async (t) => {
   const directory = mkdtempSync(join(tmpdir(), "ticket-test-"));
   const filename = join(directory, "ticket.sqlite");
-  const store = new Store(filename);
-  const { app } = createApp({
+  const store = (await Store.open(filename));
+  const { app } = (await createApp({
     dataDirectory: directory,
     store,
     setupToken: "test-bootstrap-token",
-  });
+  }));
   const server = app.listen(0, "127.0.0.1");
   await once(server, "listening");
   const base = `http://127.0.0.1:${server.address().port}`;
@@ -344,8 +344,8 @@ test("commerce API: authenticated product entry, persistence and orders", async 
         expectedVersion: added.data.version,
       });
       assert.equal(cleared.response.status, 200);
-      assert.equal(store.product(saved.id).variants[0].stockQuantity, 2);
-      assert.equal(store.orders().length, 0);
+      assert.equal((await store.product(saved.id)).variants[0].stockQuantity, 2);
+      assert.equal((await store.orders()).length, 0);
     },
   );
   await t.test(
@@ -378,12 +378,12 @@ test("commerce API: authenticated product entry, persistence and orders", async 
         order.totalInKurus,
         saved.priceInKurus * 2 + shippingForSubtotal(saved.priceInKurus * 2),
       );
-      assert.equal(store.product(saved.id).variants[0].stockQuantity, 0);
+      assert.equal((await store.product(saved.id)).variants[0].stockQuantity, 0);
       const replay = await api("/api/orders", "POST", body, {
         "Idempotency-Key": key,
       });
       assert.equal(replay.data.orderId, order.orderId);
-      assert.equal(store.orders().length, 1);
+      assert.equal((await store.orders()).length, 1);
       const different = await api(
         "/api/orders",
         "POST",
@@ -415,7 +415,7 @@ test("commerce API: authenticated product entry, persistence and orders", async 
         { status: "cancelled" },
       );
       assert.equal(cancelled.data.status, "cancelled");
-      assert.equal(store.product(saved.id).variants[0].stockQuantity, 2);
+      assert.equal((await store.product(saved.id)).variants[0].stockQuantity, 2);
       assert.equal(
         (
           await api(`/api/admin/orders/${order.orderId}/status`, "PATCH", {
@@ -424,7 +424,7 @@ test("commerce API: authenticated product entry, persistence and orders", async 
         ).response.status,
         400,
       );
-      const fresh = store.product(saved.id),
+      const fresh = (await store.product(saved.id)),
         oldName = fresh.texts.tr.name;
       const edited = await api(`/api/admin/products/${saved.id}`, "PUT", {
         ...fresh,
@@ -435,7 +435,7 @@ test("commerce API: authenticated product entry, persistence and orders", async 
         },
       });
       assert.equal(edited.response.status, 200);
-      const receipt = store.order(order.orderId);
+      const receipt = (await store.order(order.orderId));
       assert.equal(
         receipt.translations[receipt.items[0].product.name].tr,
         oldName,
@@ -447,14 +447,14 @@ test("commerce API: authenticated product entry, persistence and orders", async 
   await t.test(
     "persistent data survives reopening and archived products leave the storefront",
     async () => {
-      const reopened = new Store(filename);
+      const reopened = (await Store.open(filename));
       try {
         assert.equal(
-          reopened.product(saved.id).texts.tr.name,
+          (await reopened.product(saved.id)).texts.tr.name,
           "Updated Product",
         );
-        assert.equal(reopened.orders().length, 1);
-        assert.equal(reopened.products().length, seed.products.length + 1);
+        assert.equal((await reopened.orders()).length, 1);
+        assert.equal((await reopened.products()).length, seed.products.length + 1);
       } finally {
         reopened.close();
       }
@@ -567,39 +567,39 @@ test("commerce API: authenticated product entry, persistence and orders", async 
   );
 });
 
-test("stock cannot be oversold and partial multi-item orders roll back", () => {
-  const store = new Store(":memory:");
+test("stock cannot be oversold and partial multi-item orders roll back", async () => {
+  const store = (await Store.open(":memory:"));
   try {
-    const products = store
-      .products()
+    const products = (await store
+      .products())
       .filter((product) =>
         product.variants.some((variant) => variant.stockQuantity > 0),
       );
     const a = products[0],
       b = products[1];
     a.variants[0].stockQuantity = 1;
-    const first = store.saveProduct(a, a.id);
+    const first = (await store.saveProduct(a, a.id));
     const guest1 = hash("oversell-guest-1");
     const guest2 = hash("oversell-guest-2");
-    store.createGuestSession(guest1, Date.now() + 3600000);
-    store.createGuestSession(guest2, Date.now() + 3600000);
-    const cart1 = store.addCartItem(guest1, {
+    (await store.createGuestSession(guest1, Date.now() + 3600000));
+    (await store.createGuestSession(guest2, Date.now() + 3600000));
+    const cart1 = (await store.addCartItem(guest1, {
       variantId: first.variants[0].id,
       quantity: 1,
       expectedVersion: 1,
-    });
+    }));
     // Second guest also puts the last unit of `first` + one unit of `b` into their cart
-    let cart2 = store.addCartItem(guest2, {
+    let cart2 = (await store.addCartItem(guest2, {
       variantId: b.variants[0].id,
       quantity: 1,
       expectedVersion: 1,
-    });
-    cart2 = store.addCartItem(guest2, {
+    }));
+    cart2 = (await store.addCartItem(guest2, {
       variantId: first.variants[0].id,
       quantity: 1,
       expectedVersion: cart2.version,
-    });
-    store.createOrder(
+    }));
+    (await store.createOrder(
       {
         customer,
         cartVersion: cart1.version,
@@ -612,11 +612,11 @@ test("stock cannot be oversold and partial multi-item orders roll back", () => {
       },
       randomUUID(),
       guest1,
-    );
-    const before = store.product(b.id).variants[0].stockQuantity;
-    assert.throws(
-      () =>
-        store.createOrder(
+    ));
+    const before = (await store.product(b.id)).variants[0].stockQuantity;
+    await assert.rejects(
+      async () =>
+        (await store.createOrder(
           {
             customer,
             cartVersion: cart2.version,
@@ -632,31 +632,31 @@ test("stock cannot be oversold and partial multi-item orders roll back", () => {
           },
           randomUUID(),
           guest2,
-        ),
+        )),
       (error) => error.code === "INSUFFICIENT_STOCK",
     );
-    assert.equal(store.product(b.id).variants[0].stockQuantity, before);
-    assert.equal(store.orders().length, 1);
+    assert.equal((await store.product(b.id)).variants[0].stockQuantity, before);
+    assert.equal((await store.orders()).length, 1);
   } finally {
     store.close();
   }
 });
 
-test("backup preserves the database and uploaded image files", () => {
+test("backup preserves the database and uploaded image files", async () => {
   const directory = mkdtempSync(join(tmpdir(), "ticket-test-backup-"));
   try {
-    const store = new Store(join(directory, "ticket.sqlite"));
-    const product = store
-      .products()
+    const store = (await Store.open(join(directory, "ticket.sqlite")));
+    const product = (await store
+      .products())
       .find((p) => p.variants[0].stockQuantity > 0);
     const guest = hash("backup-test-guest");
-    store.createGuestSession(guest, Date.now() + 3600000);
-    const cart = store.addCartItem(guest, {
+    (await store.createGuestSession(guest, Date.now() + 3600000));
+    const cart = (await store.addCartItem(guest, {
       variantId: product.variants[0].id,
       quantity: 1,
       expectedVersion: 1,
-    });
-    const receipt = store.createOrder(
+    }));
+    const receipt = (await store.createOrder(
       {
         customer,
         cartVersion: cart.version,
@@ -669,9 +669,9 @@ test("backup preserves the database and uploaded image files", () => {
       },
       randomUUID(),
       guest,
-    );
-    const remaining = store.product(product.id).variants[0].stockQuantity;
-    store.audit("test-operator", "backup.test", receipt.orderId);
+    ));
+    const remaining = (await store.product(product.id)).variants[0].stockQuantity;
+    (await store.audit("test-operator", "backup.test", receipt.orderId));
     store.close();
     mkdirSync(join(directory, "uploads"));
     const filename = randomUUID() + ".png",
@@ -705,12 +705,12 @@ test("backup preserves the database and uploaded image files", () => {
       readFileSync(join(restoredDirectory, "uploads", filename)),
       image,
     );
-    const restored = new Store(join(restoredDirectory, "ticket.sqlite"));
+    const restored = (await Store.open(join(restoredDirectory, "ticket.sqlite")));
     try {
-      assert.equal(restored.products().length, seed.products.length);
-      assert.deepEqual(restored.order(receipt.orderId), receipt);
+      assert.equal((await restored.products()).length, seed.products.length);
+      assert.deepEqual((await restored.order(receipt.orderId)), receipt);
       assert.equal(
-        restored.product(product.id).variants[0].stockQuantity,
+        (await restored.product(product.id)).variants[0].stockQuantity,
         remaining,
       );
       assert.equal(
