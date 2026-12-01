@@ -58,7 +58,7 @@ const configuredStore = local
         authToken: process.env.TURSO_AUTH_TOKEN,
       }),
     }).catch((error) => {
-      const stages = new Set(["transaction", "foreign_keys", "schema", "setup"]);
+      const stages = new Set(["transaction", "foreign_keys", "schema", "schema_version_read", "schema_file_read", "schema_script", "schema_version_write", "setup"]);
       const stage = stages.has(error.initializationStage) ? error.initializationStage : "connection";
       const codes = new Set(["URL_INVALID", "AUTH_ERROR", "SQLITE_AUTH", "SQLITE_ERROR", "SERVER_ERROR", "FETCH_ERROR", "TRANSACTION_CLOSED"]);
       const code = codes.has(error.code) ? error.code : "UNKNOWN";

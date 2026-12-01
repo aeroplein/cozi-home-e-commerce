@@ -72,6 +72,7 @@ export class Store {
   }
 
   async migrate() {
+    this.initializationStage = "schema_version_read";
     const currentVersion =
       (await this.database.get("PRAGMA user_version"))?.user_version ?? 0;
     if (currentVersion > SCHEMA_VERSION)
@@ -79,11 +80,14 @@ export class Store {
         `Unsupported database schema version ${currentVersion}; supported up to ${SCHEMA_VERSION}.`,
       );
     if (currentVersion < SCHEMA_VERSION) {
+      this.initializationStage = "schema_file_read";
       const schema = readFileSync(
         new URL("./schema.sql", import.meta.url),
         "utf8",
       ).replace("PRAGMA foreign_keys = ON;", "");
+      this.initializationStage = "schema_script";
       await this.database.script(schema);
+      this.initializationStage = "schema_version_write";
       await this.database.run(`PRAGMA user_version = ${SCHEMA_VERSION}`);
     }
   }
