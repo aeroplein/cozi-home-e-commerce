@@ -57,7 +57,12 @@ const configuredStore = local
         url: process.env.TURSO_DATABASE_URL,
         authToken: process.env.TURSO_AUTH_TOKEN,
       }),
-    }).catch(() => {
+    }).catch((error) => {
+      const stages = new Set(["transaction", "foreign_keys", "schema", "setup"]);
+      const stage = stages.has(error.initializationStage) ? error.initializationStage : "connection";
+      const codes = new Set(["URL_INVALID", "AUTH_ERROR", "SQLITE_AUTH", "SQLITE_ERROR", "SERVER_ERROR", "FETCH_ERROR", "TRANSACTION_CLOSED"]);
+      const code = codes.has(error.code) ? error.code : "UNKNOWN";
+      console.error(JSON.stringify({ event: "database_initialization_failed", stage, code }));
       throw Error("Turso database initialization failed.");
     });
 const { app, store } = await createApp({

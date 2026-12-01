@@ -32,16 +32,21 @@ export class Store {
       await store.initialize(seed);
       return store;
     } catch (error) {
+      error.initializationStage = store.initializationStage;
       store.close();
       throw error;
     }
   }
 
   async initialize(seed) {
+    this.initializationStage = "transaction";
     await this.transaction(async () => {
+      this.initializationStage = "foreign_keys";
       if (!(await this.database.get("PRAGMA foreign_keys"))?.foreign_keys)
         throw Error("Database foreign keys must be enforced.");
+      this.initializationStage = "schema";
       await this.migrate();
+      this.initializationStage = "setup";
       await this.database.run(
         "INSERT OR IGNORE INTO admin_security(admin_id) SELECT id FROM admins",
       );
