@@ -1,0 +1,604 @@
+{
+  "categories": [
+    {
+      "id": "kupalar",
+      "image": "/uploads/154192e5-2205-4313-ba47-9a0fd519a925.png",
+      "texts": {
+        "tr": {
+          "name": "Kupalar & Fincanlar",
+          "description": "Kahve molalarına sıcak bir dokunuş"
+        },
+        "en": {
+          "name": "Mugs & Cups",
+          "description": "A warm touch for coffee breaks"
+        },
+        "de": {
+          "name": "Becher & Tassen",
+          "description": "Wärme für die Kaffeepause"
+        }
+      }
+    },
+    {
+      "id": "mumlar",
+      "image": "/uploads/ed398161-13c9-44fd-8454-46d881c36c45.png",
+      "texts": {
+        "tr": {
+          "name": "Mumlar & Kokular",
+          "description": "Akşamın sakinliğine eşlik eden detaylar"
+        },
+        "en": {
+          "name": "Candles & Fragrance",
+          "description": "Details for quiet evenings"
+        },
+        "de": {
+          "name": "Kerzen & Düfte",
+          "description": "Details für ruhige Abende"
+        }
+      }
+    },
+    {
+      "id": "sofra-tekstili",
+      "image": "/uploads/8e09e046-f81f-4fbe-bcb7-9d920507b9a3.png",
+      "texts": {
+        "tr": {
+          "name": "Sofra Tekstili",
+          "description": "Bir araya geldiğimiz sofralara"
+        },
+        "en": {
+          "name": "Table Linen",
+          "description": "For tables that bring us together"
+        },
+        "de": {
+          "name": "Tischwäsche",
+          "description": "Für Tische, die uns zusammenbringen"
+        }
+      }
+    },
+    {
+      "id": "yatak-tekstili",
+      "image": "/uploads/65e46564-1bff-4112-b0d7-41501928db0d.png",
+      "texts": {
+        "tr": {
+          "name": "Yatak Tekstili",
+          "description": "Yumuşak dokular, dingin sabahlar"
+        },
+        "en": {
+          "name": "Bed Linen",
+          "description": "Soft textures, peaceful mornings"
+        },
+        "de": {
+          "name": "Betttextilien",
+          "description": "Weiche Texturen, ruhige Morgen"
+        }
+      }
+    },
+    {
+      "id": "kirlentler",
+      "image": "/uploads/1ecd88a9-1a33-421e-a1bb-23ee5a9869df.png",
+      "texts": {
+        "tr": {
+          "name": "Kırlentler",
+          "description": "Yaşam alanına küçük bir dokunuş"
+        },
+        "en": {
+          "name": "Cushions",
+          "description": "A little touch for your living space"
+        },
+        "de": {
+          "name": "Kissen",
+          "description": "Ein kleiner Akzent für Ihren Wohnraum"
+        }
+      }
+    }
+  ],
+  "products": [
+    {
+      "id": "cozi-01",
+      "slug": "sade-seramik-kupa",
+      "category": "kupalar",
+      "priceInKurus": 34900,
+      "originalPriceInKurus": null,
+      "status": "active",
+      "isNew": true,
+      "isCurated": true,
+      "images": {
+        "primary": "/uploads/154192e5-2205-4313-ba47-9a0fd519a925.png",
+        "secondary": "/uploads/154192e5-2205-4313-ba47-9a0fd519a925.png"
+      },
+      "texts": {
+        "tr": {
+          "name": "Sade Seramik Kupa",
+          "shortDescription": "Sabah kahvesinden akşam çayına. Yumuşak hatları, geniş kulpu ve benekli sır dokusuyla her gün elinizin gideceği kupa.",
+          "description": "Sabah kahvesinden akşam çayına. Yumuşak hatları, geniş kulpu ve benekli sır dokusuyla her gün elinizin gideceği kupa.",
+          "dimensions": "350 ml · 9 × 10 cm",
+          "material": "Sırlı stoneware seramik",
+          "origin": "Prototip koleksiyon",
+          "care": "Ilık suyla elde yıkayınız. Ani sıcaklık değişimlerinden koruyunuz.",
+          "badge": "Yeni"
+        },
+        "en": {
+          "name": "Sade Stoneware Mug",
+          "shortDescription": "From morning coffee to evening tea. Soft lines, a generous handle and a speckled glaze for everyday rituals.",
+          "description": "From morning coffee to evening tea. Soft lines, a generous handle and a speckled glaze for everyday rituals.",
+          "dimensions": "350 ml · 9 × 10 cm",
+          "material": "Glazed stoneware",
+          "origin": "Prototype collection",
+          "care": "Hand wash with warm water. Avoid sudden temperature changes.",
+          "badge": "New"
+        },
+        "de": {
+          "name": "Sade Steinzeugbecher",
+          "shortDescription": "Vom Morgenkaffee bis zum Abendtee. Weiche Linien, ein großer Henkel und eine gesprenkelte Glasur für jeden Tag.",
+          "description": "Vom Morgenkaffee bis zum Abendtee. Weiche Linien, ein großer Henkel und eine gesprenkelte Glasur für jeden Tag.",
+          "dimensions": "350 ml · 9 × 10 cm",
+          "material": "Glasiertes Steinzeug",
+          "origin": "Prototyp-Kollektion",
+          "care": "Mit warmem Wasser von Hand spülen. Temperaturschocks vermeiden.",
+          "badge": "Neu"
+        }
+      },
+      "variants": [
+        {
+          "id": "cozi-01-v1",
+          "sku": "CZ-001-1",
+          "hex": "#EDE5D7",
+          "stockQuantity": 20,
+          "image": "/uploads/154192e5-2205-4313-ba47-9a0fd519a925.png",
+          "texts": {
+            "tr": "Krem",
+            "en": "Ivory",
+            "de": "Creme"
+          }
+        },
+        {
+          "id": "cozi-01-v2",
+          "sku": "CZ-001-2",
+          "hex": "#9CA88D",
+          "stockQuantity": 20,
+          "image": "/uploads/7ad7f416-4cb8-4a93-bf3e-a2e52ef9561f.png",
+          "texts": {
+            "tr": "Adaçayı",
+            "en": "Sage",
+            "de": "Salbei"
+          }
+        }
+      ]
+    },
+    {
+      "id": "cozi-02",
+      "slug": "oliva-espresso-fincan-seti",
+      "category": "kupalar",
+      "priceInKurus": 42900,
+      "originalPriceInKurus": null,
+      "status": "active",
+      "isNew": true,
+      "isCurated": false,
+      "images": {
+        "primary": "/uploads/9a63f15f-cac7-494a-8399-fb9790bb56bf.png",
+        "secondary": "/uploads/9a63f15f-cac7-494a-8399-fb9790bb56bf.png"
+      },
+      "texts": {
+        "tr": {
+          "name": "Oliva Espresso Fincan Seti",
+          "shortDescription": "Yivli seramik fincan ve uyumlu tabağı. Küçük kahve molalarını güzel bir ritüele dönüştüren ikili.",
+          "description": "Yivli seramik fincan ve uyumlu tabağı. Küçük kahve molalarını güzel bir ritüele dönüştüren ikili.",
+          "dimensions": "120 ml · Fincan + tabak",
+          "material": "Sırlı seramik",
+          "origin": "Prototip koleksiyon",
+          "care": "Elde yıkama önerilir.",
+          "badge": "Yeni"
+        },
+        "en": {
+          "name": "Oliva Espresso Cup Set",
+          "shortDescription": "A fluted ceramic cup and matching saucer. A considered pair for your espresso ritual.",
+          "description": "A fluted ceramic cup and matching saucer. A considered pair for your espresso ritual.",
+          "dimensions": "120 ml · Cup + saucer",
+          "material": "Glazed ceramic",
+          "origin": "Prototype collection",
+          "care": "Hand washing recommended.",
+          "badge": "New"
+        },
+        "de": {
+          "name": "Oliva Espressotassen-Set",
+          "shortDescription": "Eine gerillte Keramiktasse mit passender Untertasse. Ein schönes Duo für das Espressoritual.",
+          "description": "Eine gerillte Keramiktasse mit passender Untertasse. Ein schönes Duo für das Espressoritual.",
+          "dimensions": "120 ml · Tasse + Untertasse",
+          "material": "Glasierte Keramik",
+          "origin": "Prototyp-Kollektion",
+          "care": "Handwäsche empfohlen.",
+          "badge": "Neu"
+        }
+      },
+      "variants": [
+        {
+          "id": "cozi-02-v1",
+          "sku": "CZ-002-1",
+          "hex": "#8E9870",
+          "stockQuantity": 20,
+          "image": "/uploads/9a63f15f-cac7-494a-8399-fb9790bb56bf.png",
+          "texts": {
+            "tr": "Zeytin",
+            "en": "Olive",
+            "de": "Oliv"
+          }
+        }
+      ]
+    },
+    {
+      "id": "cozi-03",
+      "slug": "amber-kokulu-mum",
+      "category": "mumlar",
+      "priceInKurus": 54900,
+      "originalPriceInKurus": null,
+      "status": "active",
+      "isNew": true,
+      "isCurated": true,
+      "images": {
+        "primary": "/uploads/ed398161-13c9-44fd-8454-46d881c36c45.png",
+        "secondary": "/uploads/ed398161-13c9-44fd-8454-46d881c36c45.png"
+      },
+      "texts": {
+        "tr": {
+          "name": "Amber Kokulu Mum",
+          "shortDescription": "Cam kavanoz, doğal ahşap kapak ve vanilya ile sedir notaları. Günün sonunda evde kendinize ayırdığınız zamana eşlik eder.",
+          "description": "Cam kavanoz, doğal ahşap kapak ve vanilya ile sedir notaları. Günün sonunda evde kendinize ayırdığınız zamana eşlik eder.",
+          "dimensions": "220 g · Ø 9 × 10 cm",
+          "material": "Cam, ahşap kapak, bitkisel mum karışımı",
+          "origin": "Prototip koleksiyon",
+          "care": "Yanarken gözetimsiz bırakmayınız. Çocuklardan, evcil hayvanlardan ve yanıcı eşyalardan uzak tutunuz. Fitili 5 mm olacak şekilde kısaltınız.",
+          "badge": "Yeni"
+        },
+        "en": {
+          "name": "Amber Scented Candle",
+          "shortDescription": "A glass jar, natural wood lid and notes of vanilla and cedar. An invitation to slow down at home.",
+          "description": "A glass jar, natural wood lid and notes of vanilla and cedar. An invitation to slow down at home.",
+          "dimensions": "220 g · Ø 9 × 10 cm",
+          "material": "Glass, wood lid, plant wax blend",
+          "origin": "Prototype collection",
+          "care": "Never leave a burning candle unattended. Keep away from children, pets and flammable objects. Trim wick to 5 mm.",
+          "badge": "New"
+        },
+        "de": {
+          "name": "Amber Duftkerze",
+          "shortDescription": "Glasgefäß, Naturholzdeckel und Noten von Vanille und Zeder. Eine Einladung, zu Hause zur Ruhe zu kommen.",
+          "description": "Glasgefäß, Naturholzdeckel und Noten von Vanille und Zeder. Eine Einladung, zu Hause zur Ruhe zu kommen.",
+          "dimensions": "220 g · Ø 9 × 10 cm",
+          "material": "Glas, Holzdeckel, Pflanzenwachsmischung",
+          "origin": "Prototyp-Kollektion",
+          "care": "Brennende Kerzen nie unbeaufsichtigt lassen. Von Kindern, Tieren und brennbaren Gegenständen fernhalten. Docht auf 5 mm kürzen.",
+          "badge": "Neu"
+        }
+      },
+      "variants": [
+        {
+          "id": "cozi-03-v1",
+          "sku": "CZ-003-1",
+          "hex": "#9D673A",
+          "stockQuantity": 20,
+          "image": "/uploads/ed398161-13c9-44fd-8454-46d881c36c45.png",
+          "texts": {
+            "tr": "Amber",
+            "en": "Amber",
+            "de": "Bernstein"
+          }
+        },
+        {
+          "id": "cozi-03-v2",
+          "sku": "CZ-003-2",
+          "hex": "#79726A",
+          "stockQuantity": 0,
+          "image": "/uploads/9a377d36-dc8a-4020-92b2-898586511f62.png",
+          "texts": {
+            "tr": "Füme",
+            "en": "Smoke",
+            "de": "Rauchgrau"
+          }
+        }
+      ]
+    },
+    {
+      "id": "cozi-04",
+      "slug": "burgu-mum-ikili-set",
+      "category": "mumlar",
+      "priceInKurus": 32900,
+      "originalPriceInKurus": null,
+      "status": "active",
+      "isNew": false,
+      "isCurated": false,
+      "images": {
+        "primary": "/uploads/c077f7e8-c6a4-45b2-9ecf-db5289c4d563.png",
+        "secondary": "/uploads/c077f7e8-c6a4-45b2-9ecf-db5289c4d563.png"
+      },
+      "texts": {
+        "tr": {
+          "name": "Burgu Mum · İkili Set",
+          "shortDescription": "İki farklı boy, aynı yumuşak burgu formu. Konsolda veya sofrada sakin bir heykelsi detay.",
+          "description": "İki farklı boy, aynı yumuşak burgu formu. Konsolda veya sofrada sakin bir heykelsi detay.",
+          "dimensions": "Ø 6 cm · 10 ve 16 cm yükseklik",
+          "material": "Mum, pamuk fitil",
+          "origin": "Prototip koleksiyon",
+          "care": "Isıya dayanıklı bir mumluk üzerinde kullanınız. Yanarken gözetimsiz bırakmayınız.",
+          "badge": ""
+        },
+        "en": {
+          "name": "Twist Pillar Candles · Set of Two",
+          "shortDescription": "Two heights, one softly twisted shape. A sculptural detail for your table or console.",
+          "description": "Two heights, one softly twisted shape. A sculptural detail for your table or console.",
+          "dimensions": "Ø 6 cm · Heights 10 and 16 cm",
+          "material": "Wax, cotton wick",
+          "origin": "Prototype collection",
+          "care": "Use on a heat-resistant candle holder. Never leave unattended while burning.",
+          "badge": ""
+        },
+        "de": {
+          "name": "Spiral-Stumpenkerzen · 2er-Set",
+          "shortDescription": "Zwei Höhen, eine sanfte Spiralform. Ein skulpturaler Akzent für Tisch oder Konsole.",
+          "description": "Zwei Höhen, eine sanfte Spiralform. Ein skulpturaler Akzent für Tisch oder Konsole.",
+          "dimensions": "Ø 6 cm · Höhe 10 und 16 cm",
+          "material": "Wachs, Baumwolldocht",
+          "origin": "Prototyp-Kollektion",
+          "care": "Auf einem hitzebeständigen Kerzenhalter verwenden. Brennende Kerzen nie unbeaufsichtigt lassen.",
+          "badge": ""
+        }
+      },
+      "variants": [
+        {
+          "id": "cozi-04-v1",
+          "sku": "CZ-004-1",
+          "hex": "#EEE4D2",
+          "stockQuantity": 20,
+          "image": "/uploads/c077f7e8-c6a4-45b2-9ecf-db5289c4d563.png",
+          "texts": {
+            "tr": "Fildişi",
+            "en": "Ivory",
+            "de": "Elfenbein"
+          }
+        }
+      ]
+    },
+    {
+      "id": "cozi-05",
+      "slug": "keten-runner",
+      "category": "sofra-tekstili",
+      "priceInKurus": 64900,
+      "originalPriceInKurus": null,
+      "status": "active",
+      "isNew": false,
+      "isCurated": true,
+      "images": {
+        "primary": "/uploads/8e09e046-f81f-4fbe-bcb7-9d920507b9a3.png",
+        "secondary": "/uploads/8e09e046-f81f-4fbe-bcb7-9d920507b9a3.png",
+        "lifestyle": "/uploads/8e09e046-f81f-4fbe-bcb7-9d920507b9a3.png"
+      },
+      "texts": {
+        "tr": {
+          "name": "Doğal Keten Runner",
+          "shortDescription": "Doğal dokusu ve ince püsküllü kenarlarıyla sade sofraların tamamlayıcısı. Ahşap ve seramikle kolayca bir araya gelir.",
+          "description": "Doğal dokusu ve ince püsküllü kenarlarıyla sade sofraların tamamlayıcısı. Ahşap ve seramikle kolayca bir araya gelir.",
+          "dimensions": "40 × 150 cm",
+          "material": "Keten",
+          "origin": "Prototip koleksiyon",
+          "care": "30°C hassas programda yıkayınız. Düşük ısıda ütüleyiniz.",
+          "badge": ""
+        },
+        "en": {
+          "name": "Natural Linen Table Runner",
+          "shortDescription": "Natural texture and delicate fringed edges for an effortless table. Pairs beautifully with wood and ceramics.",
+          "description": "Natural texture and delicate fringed edges for an effortless table. Pairs beautifully with wood and ceramics.",
+          "dimensions": "40 × 150 cm",
+          "material": "Linen",
+          "origin": "Prototype collection",
+          "care": "Wash on a gentle cycle at 30°C. Iron on low heat.",
+          "badge": ""
+        },
+        "de": {
+          "name": "Tischläufer aus Naturleinen",
+          "shortDescription": "Natürliche Textur und feine Fransen für einen entspannten Tisch. Harmoniert mit Holz und Keramik.",
+          "description": "Natürliche Textur und feine Fransen für einen entspannten Tisch. Harmoniert mit Holz und Keramik.",
+          "dimensions": "40 × 150 cm",
+          "material": "Leinen",
+          "origin": "Prototyp-Kollektion",
+          "care": "Bei 30°C im Schonwaschgang waschen. Bei niedriger Temperatur bügeln.",
+          "badge": ""
+        }
+      },
+      "variants": [
+        {
+          "id": "cozi-05-v1",
+          "sku": "CZ-005-1",
+          "hex": "#C6B79F",
+          "stockQuantity": 20,
+          "image": "/uploads/8e09e046-f81f-4fbe-bcb7-9d920507b9a3.png",
+          "texts": {
+            "tr": "Doğal",
+            "en": "Natural",
+            "de": "Natur"
+          }
+        }
+      ]
+    },
+    {
+      "id": "cozi-06",
+      "slug": "ince-cizgili-masa-ortusu",
+      "category": "sofra-tekstili",
+      "priceInKurus": 119900,
+      "originalPriceInKurus": null,
+      "status": "active",
+      "isNew": false,
+      "isCurated": false,
+      "images": {
+        "primary": "/uploads/55709133-1082-4905-b6e0-826e09d57215.png",
+        "secondary": "/uploads/55709133-1082-4905-b6e0-826e09d57215.png",
+        "lifestyle": "/uploads/55709133-1082-4905-b6e0-826e09d57215.png"
+      },
+      "texts": {
+        "tr": {
+          "name": "İnce Çizgili Masa Örtüsü",
+          "shortDescription": "Krem zeminde ince toprak tonları. Günlük sofradan uzun hafta sonu kahvaltılarına, sıcak ve yalın bir görünüm.",
+          "description": "Krem zeminde ince toprak tonları. Günlük sofradan uzun hafta sonu kahvaltılarına, sıcak ve yalın bir görünüm.",
+          "dimensions": "140 × 220 cm",
+          "material": "Pamuk ve keten karışımı",
+          "origin": "Prototip koleksiyon",
+          "care": "30°C benzer renklerle yıkayınız. Ağartıcı kullanmayınız.",
+          "badge": ""
+        },
+        "en": {
+          "name": "Fine Stripe Tablecloth",
+          "shortDescription": "Fine earthy stripes on a cream ground. A warm, simple setting for everyday meals and long weekend breakfasts.",
+          "description": "Fine earthy stripes on a cream ground. A warm, simple setting for everyday meals and long weekend breakfasts.",
+          "dimensions": "140 × 220 cm",
+          "material": "Cotton and linen blend",
+          "origin": "Prototype collection",
+          "care": "Wash at 30°C with similar colours. Do not bleach.",
+          "badge": ""
+        },
+        "de": {
+          "name": "Tischdecke mit feinen Streifen",
+          "shortDescription": "Feine erdige Streifen auf cremefarbenem Grund. Ein warmer, schlichter Rahmen für Mahlzeiten und lange Wochenendfrühstücke.",
+          "description": "Feine erdige Streifen auf cremefarbenem Grund. Ein warmer, schlichter Rahmen für Mahlzeiten und lange Wochenendfrühstücke.",
+          "dimensions": "140 × 220 cm",
+          "material": "Baumwoll-Leinen-Mischung",
+          "origin": "Prototyp-Kollektion",
+          "care": "Bei 30°C mit ähnlichen Farben waschen. Nicht bleichen.",
+          "badge": ""
+        }
+      },
+      "variants": [
+        {
+          "id": "cozi-06-v1",
+          "sku": "CZ-006-1",
+          "hex": "#D8CCB9",
+          "stockQuantity": 20,
+          "image": "/uploads/55709133-1082-4905-b6e0-826e09d57215.png",
+          "texts": {
+            "tr": "Krem / Bej",
+            "en": "Cream / Beige",
+            "de": "Creme / Beige"
+          }
+        }
+      ]
+    },
+    {
+      "id": "cozi-07",
+      "slug": "waffle-yatak-ortusu",
+      "category": "yatak-tekstili",
+      "priceInKurus": 189900,
+      "originalPriceInKurus": null,
+      "status": "active",
+      "isNew": false,
+      "isCurated": true,
+      "images": {
+        "primary": "/uploads/65e46564-1bff-4112-b0d7-41501928db0d.png",
+        "secondary": "/uploads/65e46564-1bff-4112-b0d7-41501928db0d.png",
+        "lifestyle": "/uploads/65e46564-1bff-4112-b0d7-41501928db0d.png"
+      },
+      "texts": {
+        "tr": {
+          "name": "Waffle Pamuk Yatak Örtüsü",
+          "shortDescription": "Hafif kabartılı waffle dokusu ve sıcak yulaf tonu. Yatak odasına dingin bir görünüm katan yumuşak katman.",
+          "description": "Hafif kabartılı waffle dokusu ve sıcak yulaf tonu. Yatak odasına dingin bir görünüm katan yumuşak katman.",
+          "dimensions": "220 × 240 cm · Çift kişilik",
+          "material": "Pamuk",
+          "origin": "Prototip koleksiyon",
+          "care": "30°C hassas programda yıkayınız. Sererek kurutunuz.",
+          "badge": ""
+        },
+        "en": {
+          "name": "Waffle Cotton Bedspread",
+          "shortDescription": "An airy waffle texture in a warm oat shade. A soft layer that brings calm to the bedroom.",
+          "description": "An airy waffle texture in a warm oat shade. A soft layer that brings calm to the bedroom.",
+          "dimensions": "220 × 240 cm · Double",
+          "material": "Cotton",
+          "origin": "Prototype collection",
+          "care": "Gentle wash at 30°C. Dry flat.",
+          "badge": ""
+        },
+        "de": {
+          "name": "Waffel-Bettüberwurf aus Baumwolle",
+          "shortDescription": "Luftige Waffelstruktur in einem warmen Haferton. Eine weiche Schicht für ein ruhiges Schlafzimmer.",
+          "description": "Luftige Waffelstruktur in einem warmen Haferton. Eine weiche Schicht für ein ruhiges Schlafzimmer.",
+          "dimensions": "220 × 240 cm · Doppelbett",
+          "material": "Baumwolle",
+          "origin": "Prototyp-Kollektion",
+          "care": "Bei 30°C schonend waschen. Liegend trocknen.",
+          "badge": ""
+        }
+      },
+      "variants": [
+        {
+          "id": "cozi-07-v1",
+          "sku": "CZ-007-1",
+          "hex": "#BEAD93",
+          "stockQuantity": 20,
+          "image": "/uploads/65e46564-1bff-4112-b0d7-41501928db0d.png",
+          "texts": {
+            "tr": "Yulaf",
+            "en": "Oat",
+            "de": "Hafer"
+          }
+        }
+      ]
+    },
+    {
+      "id": "cozi-08",
+      "slug": "dokulu-kirlent-kilifi",
+      "category": "kirlentler",
+      "priceInKurus": 39900,
+      "originalPriceInKurus": null,
+      "status": "active",
+      "isNew": false,
+      "isCurated": false,
+      "images": {
+        "primary": "/uploads/1ecd88a9-1a33-421e-a1bb-23ee5a9869df.png",
+        "secondary": "/uploads/1ecd88a9-1a33-421e-a1bb-23ee5a9869df.png",
+        "lifestyle": "/uploads/1ecd88a9-1a33-421e-a1bb-23ee5a9869df.png"
+      },
+      "texts": {
+        "tr": {
+          "name": "Dokulu Kırlent Kılıfı",
+          "shortDescription": "Kabartılı geometrik çizgiler ve küçük püsküller. Koltuğunuza doğal bir doku ekler. Yalnızca kılıf; iç dolgu dahil değildir.",
+          "description": "Kabartılı geometrik çizgiler ve küçük püsküller. Koltuğunuza doğal bir doku ekler. Yalnızca kılıf; iç dolgu dahil değildir.",
+          "dimensions": "45 × 45 cm",
+          "material": "Pamuk",
+          "origin": "Prototip koleksiyon",
+          "care": "Ters çevirerek 30°C hassas programda yıkayınız.",
+          "badge": ""
+        },
+        "en": {
+          "name": "Textured Cushion Cover",
+          "shortDescription": "Raised geometric lines and little tassels add natural texture to your sofa. Cover only; insert not included.",
+          "description": "Raised geometric lines and little tassels add natural texture to your sofa. Cover only; insert not included.",
+          "dimensions": "45 × 45 cm",
+          "material": "Cotton",
+          "origin": "Prototype collection",
+          "care": "Wash inside out on a gentle cycle at 30°C.",
+          "badge": ""
+        },
+        "de": {
+          "name": "Strukturierter Kissenbezug",
+          "shortDescription": "Erhabene geometrische Linien und kleine Quasten bringen natürliche Struktur aufs Sofa. Nur Bezug; ohne Füllung.",
+          "description": "Erhabene geometrische Linien und kleine Quasten bringen natürliche Struktur aufs Sofa. Nur Bezug; ohne Füllung.",
+          "dimensions": "45 × 45 cm",
+          "material": "Baumwolle",
+          "origin": "Prototyp-Kollektion",
+          "care": "Auf links bei 30°C im Schonwaschgang waschen.",
+          "badge": ""
+        }
+      },
+      "variants": [
+        {
+          "id": "cozi-08-v1",
+          "sku": "CZ-008-1",
+          "hex": "#E7DECE",
+          "stockQuantity": 20,
+          "image": "/uploads/1ecd88a9-1a33-421e-a1bb-23ee5a9869df.png",
+          "texts": {
+            "tr": "Ekru",
+            "en": "Ecru",
+            "de": "Ecru"
+          }
+        }
+      ]
+    }
+  ]
+}

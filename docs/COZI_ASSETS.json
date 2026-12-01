@@ -1,0 +1,85 @@
+{
+  "brand": "Cozi Home",
+  "assets": [
+    {
+      "name": "mug-ivory",
+      "path": "C:\\Users\\pelin\\.codex\\generated_images\\01a196e1-2c9c-73a1-9f0f-1cf1195564e2\\exec-154192e5-2205-4313-ba47-9a0fd519a925.png",
+      "prompt": "Use case: product-mockup. Asset type: individual e-commerce product photograph for Cozi Home, an original home decor prototype. Single ivory/off-white glazed stoneware mug, approximately 350 ml, softly rounded cylindrical body, flat circular base, one large rounded D-shaped handle on right, subtle handmade speckles, no saucer, empty mug. Full object clearly isolated with generous margins on a warm light greige seamless surface and backdrop. Front three-quarter angle at mug height, natural diffused window light from upper left and soft shadow to right. Elevated minimalist homeware catalog photography, calm warm neutral aesthetic, realistic ceramic texture. Square composition. No writing, logo, watermark, props or other objects. Exact silhouette and camera must be reusable for a later recolor; handle, rim, proportions and framing clearly visible. Premium photorealistic studio photograph, not vector or illustration.",
+      "file": "154192e5-2205-4313-ba47-9a0fd519a925.png",
+      "tool": "built-in image_gen",
+      "use": "Prototype product illustration, AI-generated"
+    },
+    {
+      "name": "mug-sage",
+      "path": "C:\\Users\\pelin\\.codex\\generated_images\\01a196e1-2c9c-73a1-9f0f-1cf1195564e2\\exec-7ad7f416-4cb8-4a93-bf3e-a2e52ef9561f.png",
+      "prompt": "Use case: precise-object-edit. Edit target: the provided ivory stoneware mug photograph. Change ONLY the mug glaze color, both exterior and visible interior, to a muted light sage green (#9CA88D). Preserve exactly the same mug model, silhouette, dimensions, D-shaped handle and opening, ceramic speckle pattern, location, scale, camera, background, light and cast shadow. Do not replace the mug with a different design. No other changes, no text, no additional objects. This is the second color SKU of the very same mug.",
+      "file": "7ad7f416-4cb8-4a93-bf3e-a2e52ef9561f.png",
+      "tool": "built-in image_gen",
+      "use": "Prototype product illustration, AI-generated"
+    },
+    {
+      "name": "candle-amber",
+      "path": "C:\\Users\\pelin\\.codex\\generated_images\\01a196e1-2c9c-73a1-9f0f-1cf1195564e2\\exec-ed398161-13c9-44fd-8454-46d881c36c45.png",
+      "prompt": "Use case: product-mockup. Individual e-commerce product photo for an original minimal home decor prototype. One squat cylindrical amber glass scented candle jar, 9 cm wide and 10 cm high, straight smooth sides with gently rounded bottom, one unlit centered cotton wick in ivory wax, flat round natural pale oak lid leaning behind right side (not a separate product). No label and no logo. Warm light greige seamless surface and wall, soft daylight from upper left, gentle realistic shadow. Entire product clearly visible with generous margins, front three-quarter product catalog angle. Quiet premium homeware aesthetic, realistic amber glass and wax. Square frame, no writing, no collage, no watermark.",
+      "file": "ed398161-13c9-44fd-8454-46d881c36c45.png",
+      "tool": "built-in image_gen",
+      "use": "Prototype product illustration, AI-generated"
+    },
+    {
+      "name": "runner-natural",
+      "path": "C:\\Users\\pelin\\.codex\\generated_images\\01a196e1-2c9c-73a1-9f0f-1cf1195564e2\\exec-8e09e046-f81f-4fbe-bcb7-9d920507b9a3.png",
+      "prompt": "Use case: product-mockup. Individual editorial e-commerce photograph of a natural oatmeal linen table runner, 40 by 150 cm, softly slubbed woven texture and tiny fringe at short ends. Runner laid lengthwise over an uncluttered pale oak dining table, end draped visibly over front edge. Frame the linen product clearly; one small plain cream ceramic bowl at far end as restrained styling. Bright warm off-white plaster room, diffused daylight, natural shadows, beige and oatmeal palette, elevated minimal home decor catalog. Landscape 4:3 composition. No text, logo, watermark, no other fabric, no collage.",
+      "file": "8e09e046-f81f-4fbe-bcb7-9d920507b9a3.png",
+      "tool": "built-in image_gen",
+      "use": "Prototype product illustration, AI-generated"
+    },
+    {
+      "name": "bedspread-oat",
+      "path": "C:\\Users\\pelin\\.codex\\generated_images\\01a196e1-2c9c-73a1-9f0f-1cf1195564e2\\exec-65e46564-1bff-4112-b0d7-41501928db0d.png",
+      "prompt": "Use case: product-mockup. Individual editorial e-commerce photograph of a warm oatmeal cotton waffle weave bedspread on a neatly made double bed, 220 by 240 cm style. Show the same woven texture throughout the spread with a softly draped hem, ivory bedlinen and two plain pillows, pale plaster wall, light oak low bedside table. No person. The bedspread is the clear subject, no busy props, quiet warm natural daylight, premium minimal homeware catalog photography with tactile detail and muted neutral colors. Landscape 4:3 framing. No brand, text, watermark or collage.",
+      "file": "65e46564-1bff-4112-b0d7-41501928db0d.png",
+      "tool": "built-in image_gen",
+      "use": "Prototype product illustration, AI-generated"
+    },
+    {
+      "name": "candle-smoke",
+      "path": "C:\\Users\\pelin\\.codex\\generated_images\\01a196e1-2c9c-73a1-9f0f-1cf1195564e2\\exec-9a377d36-dc8a-4020-92b2-898586511f62.png",
+      "prompt": "Use case: precise-object-edit. Edit target: provided amber glass scented candle photograph. Change ONLY the glass jar's amber tint to muted smoky translucent taupe grey. Keep exactly the same cylindrical jar model, diameter, height, rim, base, wax level and centered wick, the wooden lid and its grain and leaning position, camera, framing, background, light and shadow. The pale ivory wax and oak lid must not change color. No other modifications. Same product, different glass color SKU; no text or logo.",
+      "file": "9a377d36-dc8a-4020-92b2-898586511f62.png",
+      "tool": "built-in image_gen",
+      "use": "Prototype product illustration, AI-generated"
+    },
+    {
+      "name": "espresso-sage",
+      "path": "C:\\Users\\pelin\\.codex\\generated_images\\01a196e1-2c9c-73a1-9f0f-1cf1195564e2\\exec-9a63f15f-cac7-494a-8399-fb9790bb56bf.png",
+      "prompt": "Use case: product-mockup. Individual e-commerce photograph of one small sage green vertically fluted ceramic espresso cup with an elegant small rounded handle, sitting on its matching shallow round saucer. The cup and saucer form a single set, no other objects. Soft matte glazed stoneware, warm light greige seamless surface and background, soft window light from upper left, subtle shadow, front three-quarter angle, entire product with generous margins. Premium quiet home decor catalog, photorealistic tactile ceramic. Square composition, no text, logo, watermark or collage.",
+      "file": "9a63f15f-cac7-494a-8399-fb9790bb56bf.png",
+      "tool": "built-in image_gen",
+      "use": "Prototype product illustration, AI-generated"
+    },
+    {
+      "name": "tablecloth-stripe",
+      "path": "C:\\Users\\pelin\\.codex\\generated_images\\01a196e1-2c9c-73a1-9f0f-1cf1195564e2\\exec-55709133-1082-4905-b6e0-826e09d57215.png",
+      "prompt": "Use case: product-mockup. Editorial e-commerce photograph of a cream cotton-linen tablecloth with very fine evenly spaced warm taupe pinstripes on a small rectangular pale oak dining table. The cloth hangs neatly over the front and side, show the striped weave clearly. One small stack of two plain ivory plates near far corner, otherwise uncluttered. Warm off-white plaster dining room, soft window light, oak and cream palette, elegant original home decor catalog photograph. The cloth is the hero, landscape 4:3 framing. No writing, brand, watermark, people or collage.",
+      "file": "55709133-1082-4905-b6e0-826e09d57215.png",
+      "tool": "built-in image_gen",
+      "use": "Prototype product illustration, AI-generated"
+    },
+    {
+      "name": "cushion-ivory",
+      "path": "C:\\Users\\pelin\\.codex\\generated_images\\01a196e1-2c9c-73a1-9f0f-1cf1195564e2\\exec-1ecd88a9-1a33-421e-a1bb-23ee5a9869df.png",
+      "prompt": "Use case: product-mockup. Individual editorial e-commerce photograph of one square 45 cm ivory cotton cushion with restrained raised geometric tufted lines and small corner tassels, on a low warm beige linen sofa. Show the whole cushion with generous margins, crisp textile texture and soft natural creases. Minimal warm greige plaster wall, diffused daylight, quiet premium homeware aesthetic, natural photorealism. Square image, no text, brand, watermark, additional cushions or collage.",
+      "file": "1ecd88a9-1a33-421e-a1bb-23ee5a9869df.png",
+      "tool": "built-in image_gen",
+      "use": "Prototype product illustration, AI-generated"
+    },
+    {
+      "name": "pillar-ivory",
+      "path": "C:\\Users\\pelin\\.codex\\generated_images\\01a196e1-2c9c-73a1-9f0f-1cf1195564e2\\exec-c077f7e8-c6a4-45b2-9ecf-db5289c4d563.png",
+      "prompt": "Use case: product-mockup. Individual e-commerce photograph of a matching pair of ivory sculptural pillar candles, one short and one tall, with restrained gently twisted vertical fluting, both unlit with visible small cotton wicks. No jars, stands or additional objects. Warm light greige seamless surface and backdrop, softly diffused natural daylight from upper left and subtle shadows. Full pair centered with generous margins, premium minimalist homeware photography, realistic wax texture, warm neutral mood. Square frame, no text, logo, watermark or collage.",
+      "file": "c077f7e8-c6a4-45b2-9ecf-db5289c4d563.png",
+      "tool": "built-in image_gen",
+      "use": "Prototype product illustration, AI-generated"
+    }
+  ]
+}

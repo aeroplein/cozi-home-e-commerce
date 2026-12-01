@@ -1,0 +1,99 @@
+@import "tailwindcss";
+
+:focus-visible {
+  outline: 3px solid #762f40 !important;
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+.admin-panel {
+  border: 1px solid #e7e5e4;
+  border-radius: 0.75rem;
+  background: #fff;
+  padding: 1.5rem;
+}
+
+@layer base {
+  :root {
+    --font-serif: "Cormorant Garamond", Georgia, serif;
+    --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+    --color-ivory: #f6f2eb;
+    --color-espresso: #302722;
+    --color-burgundy: #762f40;
+    --color-blush: #eadbd5;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background-color: #f6f2eb;
+    color: #302722;
+  }
+}
+
+.font-serif {
+  font-family: var(--font-serif);
+}
+
+.font-sans {
+  font-family: var(--font-sans);
+}
+
+/* Subtle ticket perforation and notched styling */
+.ticket-edge-left {
+  position: relative;
+}
+.ticket-edge-left::before {
+  content: "";
+  position: absolute;
+  left: -8px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 16px;
+  height: 16px;
+  background-color: #f6f2eb;
+  border-radius: 9999px;
+}
+
+.ticket-edge-right {
+  position: relative;
+}
+.ticket-edge-right::after {
+  content: "";
+  position: absolute;
+  right: -8px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 16px;
+  height: 16px;
+  background-color: #f6f2eb;
+  border-radius: 9999px;
+}
+
+.ticket-perforation {
+  border-bottom: 2px dashed rgba(48, 39, 34, 0.2);
+  position: relative;
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #f6f2eb;
+}
+::-webkit-scrollbar-thumb {
+  background: #d8cebe;
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #762f40;
+}

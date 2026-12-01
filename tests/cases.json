@@ -1,0 +1,1269 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "TC-CAT-001",
+      "title": "Taslak, çok dilli yayın ve benzersiz SKU",
+      "priority": "P1",
+      "method": "automated",
+      "requirements": ["5.2", "8.3"],
+      "preconditions": ["Geçici katalog ve MFA doğrulanmış yönetici."],
+      "data": ["TR/EN/DE metinli yeni ürün; aynı SKU ile ikinci ürün."],
+      "steps": [
+        "Ürünü taslak kaydedin ve açık katalogda arayın.",
+        "Aynı SKU ile ikinci ürün oluşturmayı deneyin.",
+        "İlk ürünü yayınlayıp çeviri ve varyant stoklarını okuyun."
+      ],
+      "expected": [
+        "Taslak açık katalogda bulunmaz; SKU tekrarı 409 döner.",
+        "Yayınlanan ürün ve çevirileri API'de doğru görünür."
+      ],
+      "automation": {
+        "file": "server/commerce.test.mjs",
+        "names": [
+          "draft entry, multilingual text, SKU conflicts and publish workflow"
+        ]
+      }
+    },
+    {
+      "id": "TC-CAT-002",
+      "title": "Eski sürüm numarası güncel stok/fiyatı ezemez",
+      "priority": "P0",
+      "method": "automated",
+      "requirements": ["4.6", "8.3"],
+      "preconditions": [
+        "Ürün güncellenmiş; istemcide eski version değeri var."
+      ],
+      "data": ["Güncel version değerinden bir küçük version içeren düzenleme."],
+      "steps": [
+        "Ürünün güncel sürümünü okuyun.",
+        "Eski version ile PUT gönderin.",
+        "Son kaydı yeniden okuyun."
+      ],
+      "expected": [
+        "409 VERSION_CONFLICT; yeni stok/fiyat eski form ile değişmez."
+      ],
+      "automation": {
+        "file": "server/commerce.test.mjs",
+        "names": [
+          "draft entry, multilingual text, SKU conflicts and publish workflow"
+        ]
+      }
+    },
+    {
+      "id": "TC-CAT-003",
+      "title": "Kalıcılık ve arşivlenen ürünü katalogdan çıkarma",
+      "priority": "P1",
+      "method": "automated",
+      "requirements": ["5.2", "8.1"],
+      "preconditions": [
+        "Dosya tabanlı geçici SQLite; kayıtlı ürün ve sipariş."
+      ],
+      "data": ["Yeniden açılan Store bağlantısı ve archived ürün durumu."],
+      "steps": [
+        "Aynı test veritabanını ikinci Store bağlantısıyla okuyun.",
+        "Ürünü arşivleyin.",
+        "Açık kataloğu okuyun."
+      ],
+      "expected": [
+        "Ürün ve sipariş kalır; başlangıç kataloğu tekrar eklenmez.",
+        "Arşivlenen ürün açık katalogdan çıkar."
+      ],
+      "automation": {
+        "file": "server/commerce.test.mjs",
+        "names": [
+          "persistent data survives reopening and archived products leave the storefront"
+        ]
+      }
+    },
+    {
+      "id": "TC-CART-001",
+      "title": "Eski veya stok dışı sepetin güvenli yenilenmesi",
+      "priority": "P1",
+      "method": "automated",
+      "requirements": ["4.6", "6.2"],
+      "preconditions": [
+        "Tarayıcı sepeti ve yeni katalog farklı stok/fiyat içeriyor."
+      ],
+      "data": [
+        "Eski renk adı, güncel varyant kimliği, stok dışı kalem, stoktan fazla adet."
+      ],
+      "steps": [
+        "Eski sepeti güncel katalogla eşleştirin.",
+        "Satış dışı varyantları ve adet sınırlarını kontrol edin."
+      ],
+      "expected": [
+        "Mevcut varyant kimliği/fiyatı kullanılır; bulunmayan kalemler çıkarılır ve adet stok sınırını aşmaz."
+      ],
+      "automation": {
+        "file": "src/utils/cart.test.ts",
+        "names": [
+          "legacy cart colors resolve to current variant IDs and current prices",
+          "cart refresh removes unavailable variants and respects current stock limits"
+        ]
+      }
+    },
+    {
+      "id": "TC-ORD-001",
+      "title": "Boş sepet, sahte fiyat ve yetersiz stok",
+      "priority": "P0",
+      "method": "automated",
+      "requirements": ["4.3", "11.2"],
+      "preconditions": ["Aktif ürün ve iki adet stok."],
+      "data": [
+        "Boş kalem listesi; yanlış fiyat; stoktan fazla ve yinelenen varyant."
+      ],
+      "steps": [
+        "Her geçersiz sepeti yeni işlem anahtarıyla POST edin.",
+        "Sipariş sayısını ve stoğu kontrol edin."
+      ],
+      "expected": ["400/409 ile reddedilir; sipariş oluşmaz ve stok değişmez."],
+      "automation": {
+        "file": "server/commerce.test.mjs",
+        "names": [
+          "database remains authoritative for price and stock; empty orders are rejected"
+        ]
+      }
+    },
+    {
+      "id": "TC-ORD-002",
+      "title": "Sipariş tekrarı ve farklı içerikle anahtar kullanımı",
+      "priority": "P0",
+      "method": "automated",
+      "requirements": ["4.5", "11.3"],
+      "preconditions": [
+        "Geçerli misafir oturumu ve yeterli stok; gerçek ödeme sağlayıcısı yok."
+      ],
+      "data": [
+        "Aynı istek anahtarıyla aynı gövde; daha sonra değiştirilmiş müşteri adı."
+      ],
+      "steps": [
+        "Siparişi oluşturun.",
+        "Aynı isteği tekrarlayın; ardından aynı anahtarla farklı içerik gönderin.",
+        "Sipariş, demo ödeme ve stok sayılarını kontrol edin."
+      ],
+      "expected": [
+        "Aynı istekte aynı sipariş döner; değişmiş istekte 409 olur.",
+        "Yalnızca bir sipariş/demo ödeme ve bir stok düşümü bulunur. Bu gerçek webhook/tahsilat testi değildir."
+      ],
+      "automation": {
+        "file": "server/commerce.test.mjs",
+        "names": [
+          "order and stock commit together; retries cannot create duplicate orders"
+        ]
+      }
+    },
+    {
+      "id": "TC-ORD-003",
+      "title": "İptalde stok iadesi ve eski fişin korunması",
+      "priority": "P0",
+      "method": "automated",
+      "requirements": ["4.7", "4.8", "5.5"],
+      "preconditions": [
+        "Hazırlanıyor durumunda demo sipariş ve yetkili yönetici."
+      ],
+      "data": ["İki iptal isteği; sonradan değiştirilen ürün adı/fiyatı."],
+      "steps": [
+        "Siparişi iptal edin; iptali tekrarlayın.",
+        "Ürünün adını/fiyatını düzenleyin.",
+        "Eski fişi ve stoğu okuyun."
+      ],
+      "expected": [
+        "Stok tek kez geri eklenir; ikinci iptal reddedilir.",
+        "Fişte satın alma anındaki metin ve fiyat korunur."
+      ],
+      "automation": {
+        "file": "server/commerce.test.mjs",
+        "names": [
+          "cancellation restores stock once and product edits preserve old receipts"
+        ]
+      }
+    },
+    {
+      "id": "TC-ORD-004",
+      "title": "Son stok için iki eşzamanlı sipariş",
+      "priority": "P0",
+      "method": "automated",
+      "requirements": ["4.6"],
+      "preconditions": ["Bir adet stok, iki bağımsız misafir oturumu."],
+      "data": ["Farklı işlem anahtarlarıyla aynı ürün/adet."],
+      "steps": [
+        "İki POST isteğini eşzamanlı başlatın.",
+        "Yanıtları, son stoğu ve sipariş sayısını karşılaştırın."
+      ],
+      "expected": [
+        "Bir 201 ve bir 409 döner; stok sıfır, sipariş sayısı birdir. Bu tek Node süreci/SQLite testi, dağıtık yük testi değildir."
+      ],
+      "automation": {
+        "file": "server/security.test.mjs",
+        "names": ["simultaneous requests cannot sell the last item twice"]
+      }
+    },
+    {
+      "id": "TC-AUTH-001",
+      "title": "MFA zorunluluğu, kod tekrarı ve oturum yenileme",
+      "priority": "P0",
+      "method": "automated",
+      "requirements": ["2.6", "11.4"],
+      "preconditions": [
+        "TOTP kurulmuş test yöneticisi; parola ile yeni ön oturum."
+      ],
+      "data": [
+        "Daha önce kullanılan kod, sonraki geçerli zaman adımı, süresi dolmuş ön oturum."
+      ],
+      "steps": [
+        "MFA öncesinde tüm hassas yönetim yollarını çağırın.",
+        "Kullanılmış ve sonra geçerli kodu gönderin.",
+        "Çıkış/giriş yapıp kodu tekrarlayın; ön oturumu süre dışı bırakın."
+      ],
+      "expected": [
+        "MFA öncesi yönetim reddedilir; kod tekrar kullanılamaz.",
+        "Doğrulamada çerez değişir; eski ve süresi dolmuş oturum çalışmaz."
+      ],
+      "automation": {
+        "file": "server/security.test.mjs",
+        "names": [
+          "MFA challenges cannot administer, expire, rotate cookies and reject a reused TOTP"
+        ]
+      }
+    },
+    {
+      "id": "TC-SEC-001",
+      "title": "Misafir siparişi izolasyonu ve çıkış",
+      "priority": "P0",
+      "method": "automated",
+      "requirements": ["2.5", "2.7", "11.1"],
+      "preconditions": [
+        "Birbirinden bağımsız iki çerez kavanozu; aynı test iletişim bilgileri kullanılsa da ayrı oturumlar."
+      ],
+      "data": [
+        "A oturumunun sipariş kimliği/işlem anahtarı, B oturumu, eski bearer anahtarı."
+      ],
+      "steps": [
+        "A ile sipariş oluşturun; B ile kimliği/anahtarı kullanın.",
+        "A oturumunu süre dışı bırakın.",
+        "B ile sipariş verip çıkış yapın; eski çerezle tekrar okuyun."
+      ],
+      "expected": [
+        "B, A'nın fişini okuyamaz; bearer kabul edilmez; oturum sona erince erişim kapanır.",
+        "API erişim anahtarı döndürmez; çıkış sipariş kaydını silmez."
+      ],
+      "automation": {
+        "file": "server/security.test.mjs",
+        "names": [
+          "guest sessions isolate receipts, replay keys and expiry without browser-readable tokens"
+        ]
+      }
+    },
+    {
+      "id": "TC-SEC-002",
+      "title": "Origin, gövde biçimi ve parola deneme sınırı",
+      "priority": "P0",
+      "method": "automated",
+      "requirements": ["1.5", "2.3"],
+      "preconditions": ["Yeni test sunucusu; hız sınırı sayacı boş."],
+      "data": [
+        "Saldırgan Origin, cross-site Fetch-Metadata, text/plain, array/null JSON ve dokuz başarısız giriş."
+      ],
+      "steps": [
+        "Farklı kaynak ve hatalı biçimlerle yazma isteği gönderin.",
+        "Geçersiz parolayla sınırı aşın."
+      ],
+      "expected": [
+        "Kaynak 403, biçim 400/415 döner; fazla denemede 429 ve Retry-After vardır."
+      ],
+      "automation": {
+        "file": "server/security.test.mjs",
+        "names": [
+          "cross-site writes, malformed bodies and password guessing are rejected"
+        ]
+      }
+    },
+    {
+      "id": "TC-SEC-003",
+      "title": "HTTPS zorunluluğu, vekil güveni ve üretim sipariş engeli",
+      "priority": "P0",
+      "method": "automated",
+      "requirements": ["1.1", "1.2", "9.4"],
+      "preconditions": [
+        "Üretim modu uygulama fixture'ı; ayrı test anahtarı; güvenilen ve güvenilmeyen vekil yapılandırmaları."
+      ],
+      "data": ["HTTP GET/POST; X-Forwarded-Proto=https; demo sipariş."],
+      "steps": [
+        "Güvensiz GET/POST gönderin.",
+        "Güvenilen vekil başlığıyla yanıt ve çerez başlıklarını okuyun.",
+        "Üretimde demo sipariş deneyin; güvenilmeyen başlığı ayrı fixture'da deneyin."
+      ],
+      "expected": [
+        "GET 308, güvensiz yazma 400, demo sipariş 503; Secure ve güvenlik başlıkları vardır.",
+        "Güvenilmeyen forwarding başlığı HTTPS sayılmaz. Gerçek TLS sertifikası/ağ geçidi bu testte kurulmaz."
+      ],
+      "automation": {
+        "file": "server/security.test.mjs",
+        "names": [
+          "HTTPS, proxy trust, cookies and production checkout fail closed"
+        ]
+      }
+    },
+    {
+      "id": "TC-SEC-004",
+      "title": "Rol matrisi ve değiştirilemeyen denetim kaydı",
+      "priority": "P0",
+      "method": "automated",
+      "requirements": ["8.1", "8.2", "11.4"],
+      "preconditions": [
+        "MFA doğrulanmış yönetici ve demo sipariş; roller fixture veritabanında atanır."
+      ],
+      "data": ["catalog, fulfillment, owner, viewer rolleri."],
+      "steps": [
+        "Her rolle ürün/sipariş/iptal/audit API'lerini çağırın.",
+        "İzinli sevkiyat güncellemesini yapıp audit kaydını okuyun.",
+        "Audit satırını değiştirme/silme ve başarısız işlem denemesi yapın."
+      ],
+      "expected": [
+        "Rol dışı işlemler 403; izinli işlem actor/hedef/durumla kaydedilir.",
+        "Audit değişikliği/silinmesi reddedilir; başarısız işlem audit satırı eklemez."
+      ],
+      "automation": {
+        "file": "server/security.test.mjs",
+        "names": [
+          "roles are checked on every request and audit rows commit with changes"
+        ]
+      }
+    },
+    {
+      "id": "TC-SEC-005",
+      "title": "Parola özeti ve bağımsız TOTP test vektörleri",
+      "priority": "P0",
+      "method": "automated",
+      "requirements": ["2.1", "2.6"],
+      "preconditions": ["Node crypto; gerçek kullanıcı sırrı kullanılmaz."],
+      "data": [
+        "Kurgu parola, farklı salt, eski scrypt özeti ve RFC 6238 SHA-1 test vektörleri."
+      ],
+      "steps": [
+        "Aynı parolayı iki kez özetleyin ve doğru/yanlış parola ile doğrulayın.",
+        "Eski scrypt özetini doğrulayın; bilinen TOTP çıktılarıyla karşılaştırın."
+      ],
+      "expected": [
+        "Salt nedeniyle özetler farklıdır; doğru parola geçer, yanlış parola geçmez.",
+        "TOTP bilinen vektörlere uyar; yalnızca uygulamanın kendi doğrulayıcısıyla karşılaştırılmaz."
+      ],
+      "automation": {
+        "file": "server/security.test.mjs",
+        "names": [
+          "Argon2id hashes are salted and verify legacy scrypt for migration"
+        ]
+      }
+    },
+    {
+      "id": "TC-OPS-001",
+      "title": "Yedekten yeni dizine veri ve görsel geri dönüşü",
+      "priority": "P0",
+      "method": "automated",
+      "requirements": ["7.5", "9.5", "11.8"],
+      "preconditions": [
+        "Geçici SQLite; sipariş, stok, demo ödeme, audit ve görsel var."
+      ],
+      "data": ["Tutarlı yedek ve var olmayan geri dönüş dizini."],
+      "steps": [
+        "Yedek komutunu çalıştırın.",
+        "Yeni dizine restore edin; ikinci kez aynı hedefe yazmayı deneyin.",
+        "Fiş, stok, ödeme, audit ve görsel baytlarını karşılaştırın."
+      ],
+      "expected": [
+        "Tüm veriler korunur; mevcut hedefin üzerine yazılmaz.",
+        "MFA anahtarı ayrı yedeklenir; bu test anahtar kurtarma veya gerçek RPO/RTO provası değildir."
+      ],
+      "automation": {
+        "file": "server/commerce.test.mjs",
+        "names": ["backup preserves the database and uploaded image files"]
+      }
+    },
+    {
+      "id": "TC-I18N-001",
+      "title": "Dil değişse de para birimi TRY kalır",
+      "priority": "P1",
+      "method": "automated",
+      "requirements": ["5.3", "6.2"],
+      "preconditions": ["TR/EN/DE biçimleyiciler ve ISO zaman damgası."],
+      "data": ["Aynı kuruş tutarı ve UTC tarih."],
+      "steps": [
+        "Üç dilde fiyat ve tarihi biçimlendirin.",
+        "Para birimi ve tarih görünümünü karşılaştırın."
+      ],
+      "expected": [
+        "Gösterim yerelleşir; tutar/para birimi değişmez. Dil ülke veya risk sinyali sayılmaz."
+      ],
+      "automation": {
+        "file": "src/i18n/i18n.test.tsx",
+        "names": ["currency stays TRY and ISO dates follow the selected locale"]
+      }
+    },
+    {
+      "id": "TC-I18N-002",
+      "title": "Üç dilde temel ekranların statik üretilmesi",
+      "priority": "P1",
+      "method": "automated",
+      "requirements": ["6.2", "6.5"],
+      "preconditions": [
+        "Kurgu katalog, sepet ve sipariş; React sunucu tarafı statik render."
+      ],
+      "data": ["tr, en, de."],
+      "steps": [
+        "Mağaza, katalog, ürün, sepet, checkout, fiş ve diyalogları her dilde üretin."
+      ],
+      "expected": [
+        "Beklenen yerelleştirilmiş metinler bulunur; render hata vermez.",
+        "Bu tarayıcı etkileşimi veya uçtan uca satın alma testi değildir."
+      ],
+      "automation": {
+        "file": "src/i18n/i18n.test.tsx",
+        "names": [
+          "tr: store, catalog, product, cart, checkout, receipt and dialogs render",
+          "en: store, catalog, product, cart, checkout, receipt and dialogs render",
+          "de: store, catalog, product, cart, checkout, receipt and dialogs render"
+        ]
+      }
+    },
+    {
+      "id": "TC-UX-001",
+      "title": "Fotoğrafı olmayan varyant başka renk görselini kullanmaz",
+      "priority": "P1",
+      "method": "automated",
+      "requirements": ["5.2"],
+      "preconditions": [
+        "Varyanta ait görsel yok; başka renk ve galeri görselleri mevcut."
+      ],
+      "data": ["Görseli eksik renk varyantı."],
+      "steps": [
+        "Varyant görsel seçimini ve ürün detayı render'ını değerlendirin."
+      ],
+      "expected": [
+        "Başka renk/ürün fotoğrafı ödünç alınmaz; uygun boş durum gösterilir."
+      ],
+      "automation": {
+        "file": "src/utils/cart.test.ts",
+        "names": [
+          "unphotographed colours never borrow another colour or gallery image"
+        ]
+      }
+    },
+    {
+      "id": "TC-ORD-010",
+      "title": "Adet sınırları ve yanlış veri tipleri",
+      "priority": "P0",
+      "method": "automated",
+      "requirements": ["1.6", "4.3"],
+      "preconditions": [
+        "Aktif stoklu ürün; iş tablolarının başlangıç sayıları kaydedilmiş."
+      ],
+      "data": ["quantity: 0, -1, 1.5, 100, string 1 ve null."],
+      "steps": [
+        "Her veri satırıyla ayrı sipariş isteği gönderin.",
+        "Yanıt kodunu ve ürün/sipariş/ödeme/stok hareketi değişmezlerini kontrol edin."
+      ],
+      "expected": [
+        "Her satır 400 VALIDATION_ERROR döner.",
+        "Sipariş, kalem, sahiplik, ödeme, stok hareketi ve ürün sürümü/fiyatı/stoğu değişmez."
+      ],
+      "automation": {
+        "file": "server/acceptance.test.mjs",
+        "idPrefix": "TC-ORD-010"
+      }
+    },
+    {
+      "id": "TC-ORD-011",
+      "title": "Başka ürüne ait varyant kimliği",
+      "priority": "P0",
+      "method": "automated",
+      "requirements": ["1.6", "4.6"],
+      "preconditions": ["En az iki ürün ve farklı varyant kimlikleri."],
+      "data": ["A ürün kimliğiyle B varyant kimliği."],
+      "steps": [
+        "Uyumsuz ürün/varyant çiftiyle sipariş verin.",
+        "İş tablolarının sayılarını karşılaştırın."
+      ],
+      "expected": [
+        "409 PRODUCT_UNAVAILABLE döner; iş kaydı veya stok hareketi oluşmaz."
+      ],
+      "automation": {
+        "file": "server/acceptance.test.mjs",
+        "idPrefix": "TC-ORD-011"
+      }
+    },
+    {
+      "id": "TC-ORD-012",
+      "title": "Stok yazımından sonra hata ve tam geri alma",
+      "priority": "P0",
+      "method": "automated",
+      "requirements": ["4.5", "4.6", "9.2"],
+      "preconditions": [
+        "Yalnızca fixture SQLite'ında ödeme INSERT'ini reddeden test tetikleyicisi."
+      ],
+      "data": ["Geçerli sipariş ve sabit işlem anahtarı."],
+      "steps": [
+        "Siparişi gönderip ödeme yazımında hata oluşturun.",
+        "İş tablolarını, ürün sürümü/stoğunu ve transaction durumunu karşılaştırın.",
+        "Test tetikleyicisini kaldırıp aynı anahtarla tekrar gönderin."
+      ],
+      "expected": [
+        "Genel 500 döner; iç hata ayrıntısı sızmaz; tüm iş yazımları geri alınır ve transaction kapanır.",
+        "Tekrarda tam bir sipariş/ödeme oluşur ve stok yalnızca bir kez düşer. Misafir oturumu kurulması iş siparişi olarak sayılmaz."
+      ],
+      "automation": {
+        "file": "server/acceptance.test.mjs",
+        "idPrefix": "TC-ORD-012"
+      }
+    },
+    {
+      "id": "TC-ORD-013",
+      "title": "Aynı anahtarla eşzamanlı tekrarlar",
+      "priority": "P0",
+      "method": "automated",
+      "requirements": ["4.5", "4.6"],
+      "preconditions": ["İsteklerden önce kurulmuş tek misafir çerezi."],
+      "data": [
+        "Aynı gövde ve anahtarla iki eşzamanlı POST; sonra farklı adet."
+      ],
+      "steps": [
+        "İki isteği birlikte başlatın.",
+        "Sipariş kimlikleri, ödeme sayısı ve stoğu kontrol edin.",
+        "Anahtarı farklı gövdeyle tekrar kullanın."
+      ],
+      "expected": [
+        "İki yanıt aynı siparişe aittir; tek sipariş/ödeme/stok düşümü olur.",
+        "Farklı gövde 409 IDEMPOTENCY_CONFLICT döner."
+      ],
+      "automation": {
+        "file": "server/acceptance.test.mjs",
+        "idPrefix": "TC-ORD-013"
+      }
+    },
+    {
+      "id": "TC-ORD-014",
+      "title": "İptal edilen siparişi fiyat değişiminden sonra tekrar gönderme",
+      "priority": "P0",
+      "method": "automated",
+      "requirements": ["4.5", "4.7", "5.5"],
+      "preconditions": [
+        "Oluşturulup yetkili tarafından iptal edilmiş demo sipariş."
+      ],
+      "data": [
+        "Sonradan artırılan katalog fiyatı; ilk isteğin gövdesi ve anahtarı."
+      ],
+      "steps": [
+        "İptalden sonra ürünü yeniden fiyatlandırın.",
+        "İlk siparişi aynı anahtarla tekrar gönderin.",
+        "Fiş/ödeme durumu/sayısı ve stoğu karşılaştırın."
+      ],
+      "expected": [
+        "İptal durumu ve eski toplam/kalemler korunur; yeni satış oluşmaz.",
+        "Tek ödeme cancelled_simulated durumundadır; stok başlangıç seviyesindedir."
+      ],
+      "automation": {
+        "file": "server/acceptance.test.mjs",
+        "idPrefix": "TC-ORD-014"
+      }
+    },
+    {
+      "id": "TC-ORD-015",
+      "title": "Geçersiz sipariş durum geçişleri matrisi",
+      "priority": "P0",
+      "method": "automated",
+      "requirements": ["4.7", "4.8"],
+      "preconditions": [
+        "Her satırda hedef başlangıç durumuna getirilmiş ayrı sipariş."
+      ],
+      "data": [
+        "preparing→delivered/unknown; shipped→preparing/cancelled; delivered→cancelled; cancelled→shipped."
+      ],
+      "steps": [
+        "Her geçiş için öncesi fiş, ürün, ödeme ve audit sayısını kaydedin.",
+        "İzin verilmeyen durumu PATCH edin.",
+        "Kaydedilen değişmezleri karşılaştırın."
+      ],
+      "expected": [
+        "Her satır 400 döner; durum, stok, ödeme ve audit değişmez."
+      ],
+      "automation": {
+        "file": "server/acceptance.test.mjs",
+        "idPrefix": "TC-ORD-015"
+      }
+    },
+    {
+      "id": "TC-SEC-010",
+      "title": "SQL benzeri girişle yetki veya fiş verisi alınamaz",
+      "priority": "P0",
+      "method": "automated",
+      "requirements": ["1.5", "11.1"],
+      "preconditions": [
+        "Gerçek olmayan yönetici ve ayrı misafir siparişi fixture'ı."
+      ],
+      "data": ["E-posta/URL kimliğinde tek tırnak ve OR 1=1 metni."],
+      "steps": [
+        "Saldırgan e-posta ve yanlış parola ile giriş deneyin.",
+        "SQL benzeri sipariş kimliğiyle GET yapın.",
+        "Hesap sayısını ve yanıt içeriğini kontrol edin."
+      ],
+      "expected": [
+        "Giriş 401, fiş 404; müşteri bilgisi dönmez ve hesap sayısı değişmez.",
+        "Bu belirli regresyon testi tam SQL injection veya sızma testi kapsamı değildir."
+      ],
+      "automation": {
+        "file": "server/acceptance.test.mjs",
+        "idPrefix": "TC-SEC-010"
+      }
+    },
+    {
+      "id": "TC-SEC-011",
+      "title": "Ek rol, kart ve prototype alanlarının ayıklanması",
+      "priority": "P0",
+      "method": "automated",
+      "requirements": ["1.6", "3.1", "4.2"],
+      "preconditions": ["Yönetici hesabı bulunmayan geçici mağaza."],
+      "data": [
+        "role/isAdmin, __proto__ ve gerçek kart olmayan synthetic-secret-marker alanları."
+      ],
+      "steps": [
+        "Geçerli müşteri alanlarına ek ayrıcalık/kart alanları koyarak demo sipariş gönderin.",
+        "Saklanan müşteri JSON'unu, yanıtı ve Object.prototype'ı inceleyin."
+      ],
+      "expected": [
+        "Yalnızca izinli müşteri alanları saklanır; ek sır işaretleri yanıtta bulunmaz.",
+        "Prototype veya yönetici hesapları değişmez. Gerçek kart numarası testte kullanılmaz."
+      ],
+      "automation": {
+        "file": "server/acceptance.test.mjs",
+        "idPrefix": "TC-SEC-011"
+      }
+    },
+    {
+      "id": "TC-AUTH-010",
+      "title": "İlk yönetici kurulumunda eşzamanlı yarış",
+      "priority": "P0",
+      "method": "automated",
+      "requirements": ["2.6", "8.1"],
+      "preconditions": ["Henüz yönetici oluşturulmamış test sunucusu."],
+      "data": ["Aynı doğru kurulum anahtarı, iki farklı test e-postası."],
+      "steps": [
+        "İki kurulum isteğini eşzamanlı gönderin.",
+        "Hesap, güvenlik kaydı ve kurulum audit sayısını kontrol edin."
+      ],
+      "expected": [
+        "Bir 201 ve bir 409 ALREADY_CONFIGURED; yalnızca bir hesap/rol/kurulum kaydı oluşur.",
+        "Kazanan hesap MFA öncesinde yetkili değildir."
+      ],
+      "automation": {
+        "file": "server/acceptance.test.mjs",
+        "idPrefix": "TC-AUTH-010"
+      }
+    },
+    {
+      "id": "TC-AUTH-011",
+      "title": "Eski parola özetinin güvenli yükseltilmesi",
+      "priority": "P0",
+      "method": "automated",
+      "requirements": ["2.1", "2.6"],
+      "preconditions": [
+        "Test yöneticisinin parola özeti fixture'da eski scrypt biçiminde."
+      ],
+      "data": ["Yanlış parola; ardından doğru kurgu parola."],
+      "steps": [
+        "Yanlış giriş deneyip özeti okuyun.",
+        "Doğru giriş yapıp özet türünü ve yönetim erişimini kontrol edin."
+      ],
+      "expected": [
+        "Yanlış giriş özeti değiştirmez.",
+        "Doğru giriş Argon2id'ye yükseltir; MFA tamamlanmadan ürün API'si 403 döner."
+      ],
+      "automation": {
+        "file": "server/acceptance.test.mjs",
+        "idPrefix": "TC-AUTH-011"
+      }
+    },
+    {
+      "id": "TC-AUTH-012",
+      "title": "İki MFA ön oturumunda aynı kodla yarış",
+      "priority": "P0",
+      "method": "automated",
+      "requirements": ["2.6", "11.4"],
+      "preconditions": [
+        "TOTP kurulmuş hesap; parolayla açılmış iki farklı ön oturum."
+      ],
+      "data": ["Bir sonraki kabul edilen zaman adımının aynı kodu."],
+      "steps": [
+        "İki doğrulama isteğini eşzamanlı gönderin.",
+        "Doğrulanmış oturum ve giriş audit sayısını okuyun."
+      ],
+      "expected": [
+        "Bir 200 ve bir 401; yalnızca bir doğrulanmış oturum ve bir giriş kaydı oluşur."
+      ],
+      "automation": {
+        "file": "server/acceptance.test.mjs",
+        "idPrefix": "TC-AUTH-012"
+      }
+    },
+    {
+      "id": "TC-AUTH-013",
+      "title": "Süresi dolmuş tam yönetici oturumu",
+      "priority": "P0",
+      "method": "automated",
+      "requirements": ["2.2", "8.1"],
+      "preconditions": [
+        "MFA doğrulanmış çerezin sunucu kaydı fixture'da süre dışına alınmış."
+      ],
+      "data": ["Eski yönetici çerezi."],
+      "steps": [
+        "Ürün okuma/yazma ve audit yollarını çağırın.",
+        "Oturum endpoint'ini okuyun."
+      ],
+      "expected": ["Yönetim işlemleri 401; oturum yanıtında admin null olur."],
+      "automation": {
+        "file": "server/acceptance.test.mjs",
+        "idPrefix": "TC-AUTH-013"
+      }
+    },
+    {
+      "id": "TC-UPL-010",
+      "title": "Geçersiz dosya yüklemeleri iz bırakmaz",
+      "priority": "P1",
+      "method": "automated",
+      "requirements": ["8.3"],
+      "preconditions": [
+        "MFA doğrulanmış yönetici; başlangıç uploads dosya listesi/sayısı kaydedilmiş."
+      ],
+      "data": [
+        "PNG-JPEG MIME uyuşmazlığı, bozuk imza, SVG, 5 MiB + 1 bayt ve anonim PNG."
+      ],
+      "steps": [
+        "Her satırdaki dosyayı ham içerikle yükleyin.",
+        "HTTP durumunu, uploads tablosunu ve dosya listesini kontrol edin."
+      ],
+      "expected": [
+        "Sırasıyla 400/400/400/413/401; veritabanı kaydı ve yeni dosya oluşmaz.",
+        "Tam görsel çözümleme veya kötü amaçlı dosya tarayıcısı bu testin kapsamı değildir."
+      ],
+      "automation": {
+        "file": "server/acceptance.test.mjs",
+        "idPrefix": "TC-UPL-010"
+      }
+    },
+    {
+      "id": "TC-AUD-010",
+      "title": "Audit yazımı başarısızsa ürün değişimi de geri alınır",
+      "priority": "P0",
+      "method": "automated",
+      "requirements": ["8.2", "9.2"],
+      "preconditions": [
+        "Yalnızca fixture'da product.update audit INSERT'ini reddeden tetikleyici."
+      ],
+      "data": ["Geçerli version ve artırılmış fiyatla PUT."],
+      "steps": [
+        "Geçerli güncellemeyi gönderip audit hatası üretin.",
+        "Ürünü, stok hareketlerini ve audit sayısını karşılaştırın.",
+        "Tetikleyiciyi kaldırıp aynı geçerli güncellemeyi tekrarlayın."
+      ],
+      "expected": [
+        "İlk istek genel 500 döner; fiyat/version/stok/audit değişmez.",
+        "Tekrar 200 döner; fiyat değişir ve tek audit kaydı eklenir."
+      ],
+      "automation": {
+        "file": "server/acceptance.test.mjs",
+        "idPrefix": "TC-AUD-010"
+      }
+    },
+    {
+      "id": "TC-OPS-010",
+      "title": "Eksik veya bozuk yedeğin geri dönüşü reddedilir",
+      "priority": "P0",
+      "method": "automated",
+      "requirements": ["9.5"],
+      "preconditions": ["Aktif fixture'dan ayrı test yedeği; hedef dizin yok."],
+      "data": [
+        "completed=false, yanlış görsel sayısı ve bozuk SQLite dosyası."
+      ],
+      "steps": [
+        "Her bozuk yedek türüyle restore deneyin.",
+        "Hedefin oluşmadığını ve asıl fixture'ın okunabildiğini kontrol edin."
+      ],
+      "expected": [
+        "Her giriş reddedilir; hedef oluşturulmaz ve kaynak mağaza verisi etkilenmez."
+      ],
+      "automation": {
+        "file": "server/acceptance.test.mjs",
+        "idPrefix": "TC-OPS-010"
+      }
+    },
+    {
+      "id": "TC-MAN-001",
+      "title": "Mobil demo satın alma, yenileme ve çıkış",
+      "priority": "P1",
+      "method": "manual",
+      "requirements": ["6.1", "11.6"],
+      "preconditions": [
+        "Ayrı test DATA_DIRECTORY; 390×844 görünüm; kurgu müşteri; mevcut mağaza verisine test yazılmaz."
+      ],
+      "data": ["Stoklu ürün, bir adet, demo@example.test ve kurgu adres."],
+      "steps": [
+        "Ürünü sepete ekleyip toplamı inceleyin.",
+        "Boş form gönderin; ilk hata odağını doğrulayıp kurgu bilgilerle tamamlayın.",
+        "Sayfayı yenileyin; fişi geçmişten açın.",
+        "Misafir çıkışı yapıp geçmişe tekrar bakın."
+      ],
+      "expected": [
+        "Yatay taşma ve kapalı CTA yok; hata düzeltilebilir; toplam sunucu fişiyle aynı.",
+        "Yenilemede sipariş görünür; çıkıştan sonra görünmez. Gerçek tahsilat/teslimat olmaz."
+      ]
+    },
+    {
+      "id": "TC-MAN-002",
+      "title": "Modal klavye odağı ve Escape",
+      "priority": "P1",
+      "method": "manual",
+      "requirements": ["6.4"],
+      "preconditions": ["Test tarayıcısı; yalnızca klavye ile kullanım."],
+      "data": ["Arama, sepet ve misafir hesabı diyalogları."],
+      "steps": [
+        "Her diyaloğu klavyeyle açın.",
+        "İlk öğede Shift+Tab ve son öğede Tab kullanın.",
+        "Escape ile kapatın."
+      ],
+      "expected": [
+        "Odak diyalogda kalır; arka içerik odaklanmaz; Escape kapatır ve odak açan düğmeye döner.",
+        "Odak göstergesi görünür; ekran okuyucu diyaloğun adını duyurur."
+      ]
+    },
+    {
+      "id": "TC-MAN-003",
+      "title": "Dil değişiminde sepet ve tutar korunması",
+      "priority": "P1",
+      "method": "manual",
+      "requirements": ["5.3", "6.2"],
+      "preconditions": ["Tarayıcıda iki kalemli test sepeti."],
+      "data": ["TR→EN→DE→TR sırası."],
+      "steps": [
+        "Her dilde ürün/varyant, miktar ve toplamları kaydedin.",
+        "Dil değiştirip sepeti yeniden açın."
+      ],
+      "expected": [
+        "Kimlikler/adetler ve kuruş toplamları aynı; metinler yerelleşir; TRY EUR/USD'ye dönüşmez."
+      ]
+    },
+    {
+      "id": "TC-MAN-004",
+      "title": "Yönetici MFA kurulum ve yeniden giriş kullanıcı akışı",
+      "priority": "P0",
+      "method": "manual",
+      "requirements": ["2.6", "6.3"],
+      "preconditions": [
+        "Yeni geçici test veritabanı ve test edenin kurgu hesabı; gerçek hesap kullanılmaz."
+      ],
+      "data": [
+        "Tek kullanımlık test kurulum anahtarı ve test TOTP uygulaması; sırlar kanıta yazılmaz."
+      ],
+      "steps": [
+        "Kurulumdan sonra MFA ekranına gelin; panel verisinin açılmadığını doğrulayın.",
+        "Test uygulamasını bağlayıp yanlış, doğru ve daha önce kullanılmış kodları deneyin.",
+        "Çıkış/giriş yapıp MFA'yı tekrarlayın; klavyeyle tüm alanları kullanın."
+      ],
+      "expected": [
+        "Parola tek başına panel açmaz; kurulum/doğrulama hataları anlaşılırdır.",
+        "Sırlar tarayıcı depolarında/loglarda bulunmaz; doğrulama sonrası yetkili panel açılır."
+      ]
+    },
+    {
+      "id": "TC-MAN-005",
+      "title": "Sipariş yanıtı kaybolduğunda güvenli tekrar",
+      "priority": "P0",
+      "method": "manual",
+      "requirements": ["4.5", "6.5"],
+      "preconditions": [
+        "Ayrı test ortamı; yanıt kaybı kontrollü proxy/test aracıyla yalnızca bu testte oluşturulabilir."
+      ],
+      "data": ["Sunucuda işlenen, istemciye yanıtı ulaşmayan demo sipariş."],
+      "steps": [
+        "POST sunucuda commit olduktan sonra yanıtı düşürün.",
+        "Belirsiz sonucu görün; formu değiştirip yeni sipariş başlatılamadığını doğrulayın.",
+        "Sipariş Sonucunu Kontrol Et ile aynı denemeyi tekrar gönderin."
+      ],
+      "expected": [
+        "İlk anahtar/gövde korunur; tek sipariş ve stok düşümü vardır.",
+        "Yalnızca tarayıcıyı çevrim dışı yapmak yanıtın commit sonrası kaybolduğunu kanıtlamaz; bu ayrımı raporlayın."
+      ]
+    },
+    {
+      "id": "TC-MAN-006",
+      "title": "Erişilebilirlik kabul matrisi",
+      "priority": "P1",
+      "method": "manual",
+      "requirements": ["6.4", "11.8"],
+      "preconditions": [
+        "Temel ekranlar ve hata/boş/yükleniyor durumları; test aracı ve ekran okuyucu sürümleri kaydedilmiş."
+      ],
+      "data": [
+        "390, 768 ve 1440 px; %200 yakınlaştırma; klavye ve ekran okuyucu."
+      ],
+      "steps": [
+        "Etiket, ad/rol/değer, başlık sırası, kontrast, odak, hedef boyutu ve taşmayı kontrol edin.",
+        "Uygun otomatik taramayı çalıştırın; bulguları manuel doğrulayın.",
+        "Bulguları WCAG ölçütü, ekran ve düzeltme adımıyla kaydedin."
+      ],
+      "expected": [
+        "Kritik kullanım engeli ve açıklanmamış ihlal kalmaz; sonuç kapsamıyla raporlanır.",
+        "Otomatik taramanın geçmesi tek başına WCAG 2.2 AA uygunluğu sayılmaz."
+      ]
+    },
+    {
+      "id": "TC-MAN-007",
+      "title": "Güvenilmeyen ürün metninin tarayıcıda düz metin gösterimi",
+      "priority": "P0",
+      "method": "manual",
+      "requirements": ["1.5", "1.6"],
+      "preconditions": [
+        "Ayrı test kataloğu ve test yetkili hesabı; veri gerçek mağazaya yazılmaz."
+      ],
+      "data": [
+        "Ürün adı/açıklamasında zararsız script/img-onerror test işaretleri; harici veri gönderimi içermeyen payload."
+      ],
+      "steps": [
+        "Test metnini kaydedin; katalog, detay, sepet ve fişi açın.",
+        "DOM'da etkin script/event handler oluşmadığını kontrol edin.",
+        "CSP ihlallerini ve konsolu inceleyin; test verisini fixture ile temizleyin."
+      ],
+      "expected": [
+        "Metin çalıştırılmaz; HTML olarak yorumlanmaz. CSP tek savunma olarak kullanılmaz.",
+        "Kanıtta parola, çerez, MFA sırrı veya gerçek müşteri verisi bulunmaz."
+      ]
+    },
+    {
+      "id": "TC-PAY-001",
+      "title": "Sahte, tekrarlanan ve sırası bozuk ödeme bildirimleri",
+      "priority": "P0",
+      "method": "blocked",
+      "requirements": ["4.4", "4.5", "11.3"],
+      "preconditions": [
+        "Gerçek sağlayıcının sandbox entegrasyonu ve imzalı bildirim sözleşmesi."
+      ],
+      "data": [
+        "Geçersiz imza, eski zaman damgası, aynı event ID ve out-of-order bildirimler."
+      ],
+      "steps": [
+        "Geçersiz imzalı/eski bildirimi gönderin.",
+        "Geçerli bildirimi iki kez ve farklı sırada gönderin.",
+        "Sağlayıcı işlem kimliğiyle sipariş/tahsilatı uzlaştırın."
+      ],
+      "expected": [
+        "Geçersiz bildirim durum değiştirmez; aynı olay tek kez işlenir.",
+        "Tek tahsilat ve izinli durum geçişleri; tarayıcı dönüş URL'si ödeme başarısı sayılmaz."
+      ],
+      "blocker": "Ödeme sağlayıcısı ve webhook henüz yok. Demo sipariş testi bu case yerine geçmez."
+    },
+    {
+      "id": "TC-PAY-002",
+      "title": "Başarısız, bekleyen, iptal ve iade yaşam döngüsü",
+      "priority": "P0",
+      "method": "blocked",
+      "requirements": ["4.7", "4.8", "11.6"],
+      "preconditions": [
+        "Ödeme durum makinesi, stok rezervasyon ve iade sözleşmesi onaylanmış."
+      ],
+      "data": [
+        "Sandbox decline/pending/cancel/refund ve yinelenen iade isteği."
+      ],
+      "steps": [
+        "Her ödeme sonucunu üretin; aynı siparişin denemelerini inceleyin.",
+        "Yetkili/yetkisiz iade ve tekrarı deneyin.",
+        "Stok ve sağlayıcı mali kayıtlarını uzlaştırın."
+      ],
+      "expected": [
+        "Sipariş ile ödeme denemesi ayrı kalır; stok politika gereği tek kez ayrılır/serbest bırakılır.",
+        "Yetkisiz ve çift iade olmaz; finansal değişim denetlenir."
+      ],
+      "blocker": "Gerçek ödeme/iade ve başarısız demo ödeme durumları uygulanmadı."
+    },
+    {
+      "id": "TC-PAY-003",
+      "title": "Mobil sağlayıcı ödeme ve 3DS dönüşü",
+      "priority": "P0",
+      "method": "blocked",
+      "requirements": ["4.1", "4.2", "4.9", "11.6"],
+      "preconditions": [
+        "Sağlayıcının barındırdığı sandbox ödeme alanı ve desteklenen mobil tarayıcılar."
+      ],
+      "data": ["Yalnızca sağlayıcının resmî sandbox test araçları."],
+      "steps": [
+        "Mobilde ödeme/3DS başarılı, iptal ve başarısız dönüşlerini deneyin.",
+        "Webhook sonucuyla son ekranı uzlaştırın.",
+        "Uygulama log/veritabanı/tarayıcı depolarını kart verisi açısından inceleyin."
+      ],
+      "expected": [
+        "Kart/CVV uygulamada saklanmaz; dönüş sayfasıyla sahte başarı üretilemez.",
+        "Her sonuç anlaşılır; toplam sunucu ve sağlayıcı tutarıyla aynıdır."
+      ],
+      "blocker": "Sağlayıcı ve 3DS entegrasyonu bulunmuyor."
+    },
+    {
+      "id": "TC-OPS-020",
+      "title": "Şifreli dış yedek, alarm ve kurtarma provası",
+      "priority": "P0",
+      "method": "blocked",
+      "requirements": ["7.5", "9.5"],
+      "preconditions": [
+        "Ayrı test dağıtımı; şifreli dış yedek ve ayrı MFA anahtarı; onaylı RPO/RTO."
+      ],
+      "data": ["Kontrollü servis kaybı, eksik yedek ve bağımsız alarm hedefi."],
+      "steps": [
+        "Yedek/izleme zamanlamasını çalıştırıp kontrollü arıza üretin.",
+        "Yeni test makinesine veritabanı, görsel ve ayrı anahtarı geri getirin.",
+        "Kurtarma süresi ve son kaydın zamanını ölçün."
+      ],
+      "expected": [
+        "Alarm alınır; veriler ve MFA onaylı sınırlar içinde geri gelir.",
+        "Yerel fixture restore sonucu gerçek dağıtım RPO/RTO kanıtı sayılmaz."
+      ],
+      "blocker": "Dağıtım, dış yedek, alarm ve kurtarma hedefleri henüz belirlenmedi."
+    },
+    {
+      "id": "TC-LEGAL-001",
+      "title": "İşletme, sözleşme, çerez ve veri sahibi süreçleri",
+      "priority": "P0",
+      "method": "blocked",
+      "requirements": ["3.2", "3.6", "5.1", "5.4", "10.1", "10.3", "10.4"],
+      "preconditions": [
+        "İşletme kimliği, uygulanabilir onaylı hukuki metinler ve veri saklama süreçleri."
+      ],
+      "data": [
+        "Kurgu veri sahibi talebi, çerez tercihleri ve örnek sipariş sözleşmesi sürümü."
+      ],
+      "steps": [
+        "İşletme/destek/sözleşme/fiyat bilgilerini ödeme öncesinde inceleyin.",
+        "Varsa zorunlu olmayan çerezleri reddedin; yüklenmediklerini doğrulayın.",
+        "Düzeltme/silme talebini süre ve yedek politikasıyla test edin."
+      ],
+      "expected": [
+        "Onaylar karıştırılmaz; uygun metin sürümü izlenir; talepler uygulanabilir politikaya göre sonuçlanır.",
+        "Prototip açıklama sayfası hukuki uygunluk veya satış sözleşmesi yerine geçmez."
+      ],
+      "blocker": "İşletme bilgileri, güncel hukuki inceleme ve veri sahibi/saklama süreçleri eksik."
+    },
+    {
+      "id": "TC-FRD-001",
+      "title": "Ödeme olayının eksiksiz ve tekil dışa aktarımı",
+      "priority": "P0",
+      "method": "blocked",
+      "requirements": ["PLAN-FRAUD", "4.5"],
+      "preconditions": [
+        "Olay şeması ve batch export uygulanmış; ödeme denemesi/sipariş ayrımı kesinleşmiş."
+      ],
+      "data": [
+        "Aynı müşterinin başarılı, başarısız ve bekleyen denemeleri; tekrar gönderilen event ID."
+      ],
+      "steps": [
+        "Kontrollü denemeleri üretip batch export alın.",
+        "Event/deneme/sipariş kimliklerini ve zaman/tutar/para birimini karşılaştırın.",
+        "Aynı olayı tekrar aktarın."
+      ],
+      "expected": [
+        "Her deneme kaybolmadan ve çoğalmadan aktarılır; is_simulated ve schema_version bulunur.",
+        "Gerçek kart/veri eklenmez; başarısız denemeler yalnızca sipariş tamamlanmadı diye kaybolmaz."
+      ],
+      "blocker": "İşlem olayları ve export henüz uygulanmadı; bu gelecek kabul sözleşmesi taslağıdır."
+    },
+    {
+      "id": "TC-FRD-002",
+      "title": "İşlem zamanı özelliklerinde geleceğe bakma engeli",
+      "priority": "P0",
+      "method": "blocked",
+      "requirements": ["PLAN-FRAUD"],
+      "preconditions": ["Mağaza olaylarına uyarlanmış özellik sözleşmesi."],
+      "data": [
+        "Bilinen zaman sıralı müşteri geçmişi, aynı zaman damgalı ve gelecekteki olaylar."
+      ],
+      "steps": [
+        "Bir hedef işlemin özelliklerini hesaplayın.",
+        "Gelecek olay ekleyip geçmiş hedefin özelliklerini yeniden hesaplayın.",
+        "Aynı zaman damgasındaki olayların politika davranışını kontrol edin."
+      ],
+      "expected": [
+        "Gelecek olay hedefin geçmiş özelliklerini değiştirmez; hedef/etiket özelliklere sızmaz.",
+        "Aynı zaman damgası davranışı mevcut Spark protokolüyle açıkça uzlaştırılır."
+      ],
+      "blocker": "Canlı/mağaza özellik adaptörü henüz yok; Spark deneyi bu entegrasyonun doğrulaması değildir."
+    },
+    {
+      "id": "TC-FRD-003",
+      "title": "TRY tutarı ile EUR maliyet varsayımını karıştırmama",
+      "priority": "P0",
+      "method": "blocked",
+      "requirements": ["PLAN-FRAUD", "4.3"],
+      "preconditions": [
+        "Kuruş/tutar/para birimi ve varsa kur dönüşüm politikası belirlenmiş."
+      ],
+      "data": ["Aynı sayısal tutarla TRY/EUR; eksik/uyumsuz para birimi."],
+      "steps": [
+        "Export, özellik ve maliyet hesabından kontrollü işlemler geçirin.",
+        "Para birimi eksik/uyumsuz giriş gönderin."
+      ],
+      "expected": [
+        "Birimler ve kur zamanı açık; sessiz TRY/EUR birleştirmesi yapılmaz.",
+        "Desteklenmeyen para birimi açık hataya veya onaylı politikaya gider; yanlış finansal sonuç üretilmez."
+      ],
+      "blocker": "Mağaza-model para birimi ve maliyet sözleşmesi henüz onaylanmadı."
+    },
+    {
+      "id": "TC-FRD-004",
+      "title": "Model sürümü ve kararın tekrar üretilebilirliği",
+      "priority": "P0",
+      "method": "blocked",
+      "requirements": ["PLAN-FRAUD", "8.2"],
+      "preconditions": [
+        "Sabit model artefact/hash, özellik sürümü ve eşik kayıt sözleşmesi."
+      ],
+      "data": ["Dondurulmuş örnek işlem ve geçmiş snapshot'ı."],
+      "steps": [
+        "Aynı snapshot'ı aynı sürümle tekrar puanlayın.",
+        "Karar kaydındaki model/özellik/eşik sürümünü kontrol edin.",
+        "Eski kararı yeni model dağıtımından sonra eski sürümle yeniden üretin."
+      ],
+      "expected": [
+        "Önceden tanımlanmış sayısal tolerans içinde skor ve aynı karar elde edilir.",
+        "Karar kaynağı model/kural/mock olarak açık; artefact bulunmuyorsa tekrar üretildi denmez."
+      ],
+      "blocker": "Model karar servisi, sürüm deposu ve tolerans henüz tanımlanmadı."
+    },
+    {
+      "id": "TC-FRD-005",
+      "title": "Zaman aşımı ve karar servisi kesintisi",
+      "priority": "P0",
+      "method": "blocked",
+      "requirements": ["PLAN-FRAUD", "7.5"],
+      "preconditions": [
+        "İşletmece onaylı zaman aşımı ve fail-open/fail-closed/manuel inceleme politikası."
+      ],
+      "data": [
+        "Yavaş yanıt, erişilemez servis, bozuk yanıt ve tekrarlanan istek."
+      ],
+      "steps": [
+        "Her servis hatasını izole test ortamında oluşturun.",
+        "Sipariş/ödeme akışı ve tekrar davranışını inceleyin."
+      ],
+      "expected": [
+        "Onaylı politika uygulanır; çift sipariş/tahsilat ve sonsuz bekleme olmaz.",
+        "Servis hatası gerçek fraud etiketi veya modelin negatif kararı gibi kaydedilmez."
+      ],
+      "blocker": "Karar servisi ve iş politikası henüz yok; karar varsayılmadı."
+    },
+    {
+      "id": "TC-FRD-006",
+      "title": "Eğitim, kalibrasyon, eşik ve test ayrımı",
+      "priority": "P0",
+      "method": "blocked",
+      "requirements": ["PLAN-FRAUD"],
+      "preconditions": [
+        "Mağaza verisine uygun değerlendirme protokolü; zaman ve müşteri/hesap tekrarı politikası kayıtlı."
+      ],
+      "data": [
+        "Bilinen tarihli olaylar ve sonradan edinilen doğrulama etiketleri."
+      ],
+      "steps": [
+        "Kronolojik bölmeleri ve özellik/ön işleme fit kaynaklarını denetleyin.",
+        "Kalibrasyon/eşik seçimini final testten ayırın.",
+        "Müşteri/hesap tekrarının kullanım senaryosuna uygunluğunu açıkça raporlayın."
+      ],
+      "expected": [
+        "Gelecek ve final test verisi fit/eşik kararlarına girmez; etiket olgunlaşma zamanı korunur.",
+        "Sentetik sonuç gerçek mağaza başarısı olarak sunulmaz; müşteri tekrarının izin gerekçesi veya ayrı tutulması açıkça belirtilir."
+      ],
+      "blocker": "Mağaza veri seti/adaptasyonu ve bağımsız değerlendirme protokolü henüz yok."
+    },
+    {
+      "id": "TC-FRD-007",
+      "title": "Risk kararı ile doğrulanmış fraud etiketini ayırma",
+      "priority": "P0",
+      "method": "blocked",
+      "requirements": ["PLAN-FRAUD"],
+      "preconditions": [
+        "Skor/karar/ground truth alanları ve etiket kaynağı ayrı tasarlanmış."
+      ],
+      "data": [
+        "Yüksek tutarlı normal işlem, model uyarısı ve sonradan doğrulanan fraud olayı."
+      ],
+      "steps": [
+        "Her olayı karar ve etiket kayıtlarına geçirin.",
+        "Model uyarısının eğitim etiketi olup olmadığını inceleyin."
+      ],
+      "expected": [
+        "Model uyarısı, yüksek tutar veya ödeme reddi tek başına is_fraud=1 üretmez.",
+        "Ground truth kaynağı/zamanı izlenir; karar sonradan etiket diye geri beslenmez."
+      ],
+      "blocker": "Karar/etiket depoları ve etiketleme süreci henüz uygulanmadı."
+    },
+    {
+      "id": "TC-FRD-008",
+      "title": "Metrikler ve finansal maliyet kabulü",
+      "priority": "P1",
+      "method": "blocked",
+      "requirements": ["PLAN-FRAUD"],
+      "preconditions": [
+        "Dondurulmuş bağımsız test, onaylı maliyetler/eşik ve önceden belirlenmiş kabul sınırları."
+      ],
+      "data": [
+        "Dengesiz sınıf dağılımlı etiketli test kümesi ve para birimi sözleşmesi."
+      ],
+      "steps": [
+        "PR-AUC, precision, recall, karışıklık matrisi ve maliyeti hesaplayın.",
+        "Temel yöntemle aynı testte karşılaştırın; örnek sayısı ve belirsizliği raporlayın."
+      ],
+      "expected": [
+        "Sonuçlar önceden onaylı sınırlarla değerlendirilir; burada sayısal başarı eşiği uydurulmaz.",
+        "Accuracy tek başına kabul sayılmaz; yerel/sentetik ile bağımsız gerçek test ayrılır."
+      ],
+      "blocker": "Mağaza test verisi, maliyetler ve sayısal kabul sınırları henüz belirlenmedi."
+    },
+    {
+      "id": "TC-FRD-009",
+      "title": "Yeni müşteri ve eksik özellik davranışı",
+      "priority": "P0",
+      "method": "blocked",
+      "requirements": ["PLAN-FRAUD"],
+      "preconditions": [
+        "Yeni müşteri/eksik geçmiş/uyumsuz şema politikası açıkça belirlenmiş."
+      ],
+      "data": [
+        "İlk işlem, eksik geçmiş, bilinmeyen özellik sürümü ve eksik zorunlu alan."
+      ],
+      "steps": [
+        "Her veri türünü skorlamaya gönderin.",
+        "Varsayılanların eğitim sözleşmesiyle uyumunu ve karar kaydını kontrol edin."
+      ],
+      "expected": [
+        "Sessiz yanlış sıfır veya yanlış güvenli karar oluşmaz; sözleşmeye göre hata/fallback üretilir.",
+        "Yeni müşteri sırf geçmişi yok diye doğrulanmış fraud sayılmaz."
+      ],
+      "blocker": "Özellik sözleşmesi ve karar fallback politikası henüz yok."
+    },
+    {
+      "id": "TC-FRD-010",
+      "title": "Dil veya teslimat adresinden geçersiz risk türetmeme",
+      "priority": "P0",
+      "method": "blocked",
+      "requirements": ["PLAN-FRAUD"],
+      "preconditions": [
+        "Sunum alanları ve işlem konumu için doğrulanmış özellik sözleşmesi."
+      ],
+      "data": [
+        "Aynı olayın TR/EN/DE sunum tercihi; aynı işlem için farklı teslimat adresi."
+      ],
+      "steps": [
+        "Yalnızca sunum dilini değiştirip özellik/karar girdisini karşılaştırın.",
+        "Teslimat koordinatının işlem konumu veya seyahat hızı diye kullanılmadığını inceleyin."
+      ],
+      "expected": [
+        "Dil ülke/konum kanıtı sayılmaz; model girdisi olmayan sunum alanı skoru değiştirmez.",
+        "Teslimat adresinden impossible-travel üretilmez; gerçek konum kanıtı yoksa eksiklik açıkça ele alınır."
+      ],
+      "blocker": "Mağaza-model özellik adaptörü henüz yok; bu gelecek aşamanın test tasarımıdır."
+    }
+  ]
+}

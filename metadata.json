@@ -1,0 +1,6 @@
+{
+  "name": "TICKET — Butik Yaşam & Aksesuar Mağazası",
+  "description": "Özenle seçilmiş çantalar, ses ekipmanları, gözlükler, saatler ve tasarım objeleri sunan çağdaş yaşam ve aksesuar mağazası.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
