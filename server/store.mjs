@@ -86,7 +86,11 @@ export class Store {
         "utf8",
       ).replace("PRAGMA foreign_keys = ON;", "");
       this.initializationStage = "schema_script";
-      await this.database.script(schema);
+      // Execute each schema statement on the active transaction connection.
+      // The schema consists of CREATE statements, including complete trigger
+      // bodies whose internal semicolons must stay within the statement.
+      const statements = schema.trim().split(/;\s*(?=CREATE\s|$)/i).filter(Boolean);
+      for (const statement of statements) await this.database.run(statement);
       this.initializationStage = "schema_version_write";
       await this.database.run(`PRAGMA user_version = ${SCHEMA_VERSION}`);
     }

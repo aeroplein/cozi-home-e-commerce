@@ -108,6 +108,22 @@ test("libSQL preserves transactions, last-stock protection, replay and audit con
   }
 });
 
+test("schema initialization uses statements on the active transaction", async () => {
+  const client = createClient({ url: "file::memory:" });
+  const backend = libsqlBackend(client);
+  const transaction = backend.transaction;
+  backend.transaction = (action) => transaction((executor) =>
+    action({ ...executor, script: () => { throw Error("script must not be used"); } }),
+  );
+  const store = await Store.open(undefined, { backend });
+  try {
+    assert.equal((await store.database.get("PRAGMA user_version")).user_version, 3);
+    assert.ok((await store.catalog()).products.length > 0);
+  } finally {
+    store.close();
+  }
+});
+
 test("catalog backup import preserves referenced photos, excludes accounts and repeats safely", async (t) => {
   const directory = await scratch(t);
   const sqlite = await Store.open(join(directory, "ticket.sqlite"));
