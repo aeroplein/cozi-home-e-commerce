@@ -18,7 +18,7 @@
     "format": "node node_modules/prettier/bin/prettier.cjs --write src server shared vite.config.ts"
   },
   "dependencies": {
-    "@google/genai": "^2.4.0",
+    "@google/genai": "^3.6.1",
     "@libsql/client": "0.18.0",
     "@tailwindcss/vite": "^4.3.3",
     "@vitejs/plugin-react": "^6.1.1",
