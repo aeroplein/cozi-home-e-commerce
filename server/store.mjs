@@ -73,8 +73,18 @@ export class Store {
 
   async migrate() {
     this.initializationStage = "schema_version_read";
-    const currentVersion =
+    const pragmaVersion =
       (await this.database.get("PRAGMA user_version"))?.user_version ?? 0;
+    if (pragmaVersion > SCHEMA_VERSION)
+      throw Error(`Unsupported database schema version ${pragmaVersion}; supported up to ${SCHEMA_VERSION}.`);
+    let currentVersion = pragmaVersion;
+    if (this.database.kind === "turso") {
+      await this.database.run(
+        "CREATE TABLE IF NOT EXISTS cozi_schema_version (id INTEGER PRIMARY KEY CHECK(id=1), version INTEGER NOT NULL CHECK(version>=0))",
+      );
+      const saved = await this.database.get("SELECT version FROM cozi_schema_version WHERE id=1");
+      if (saved) currentVersion = saved.version;
+    }
     if (currentVersion > SCHEMA_VERSION)
       throw Error(
         `Unsupported database schema version ${currentVersion}; supported up to ${SCHEMA_VERSION}.`,
@@ -92,7 +102,17 @@ export class Store {
       const statements = schema.trim().split(/;\s*(?=CREATE\s|$)/i).filter(Boolean);
       for (const statement of statements) await this.database.run(statement);
       this.initializationStage = "schema_version_write";
-      await this.database.run(`PRAGMA user_version = ${SCHEMA_VERSION}`);
+      if (this.database.kind === "turso")
+        await this.database.run(
+          "INSERT INTO cozi_schema_version(id, version) VALUES (1, ?) ON CONFLICT(id) DO UPDATE SET version=excluded.version",
+          SCHEMA_VERSION,
+        );
+      else await this.database.run(`PRAGMA user_version = ${SCHEMA_VERSION}`);
+    } else if (this.database.kind === "turso") {
+      await this.database.run(
+        "INSERT OR IGNORE INTO cozi_schema_version(id, version) VALUES (1, ?)",
+        currentVersion,
+      );
     }
   }
 

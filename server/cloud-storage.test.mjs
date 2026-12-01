@@ -113,11 +113,19 @@ test("schema initialization uses statements on the active transaction", async ()
   const backend = libsqlBackend(client);
   const transaction = backend.transaction;
   backend.transaction = (action) => transaction((executor) =>
-    action({ ...executor, script: () => { throw Error("script must not be used"); } }),
+    action({
+      ...executor,
+      script: () => { throw Error("script must not be used"); },
+      run: (sql, args) => {
+        if (/^PRAGMA\s+user_version\s*=/i.test(sql))
+          throw Error("remote user_version writes are unavailable");
+        return executor.run(sql, args);
+      },
+    }),
   );
   const store = await Store.open(undefined, { backend });
   try {
-    assert.equal((await store.database.get("PRAGMA user_version")).user_version, 3);
+    assert.equal((await store.database.get("SELECT version FROM cozi_schema_version WHERE id=1")).version, 3);
     assert.ok((await store.catalog()).products.length > 0);
   } finally {
     store.close();
