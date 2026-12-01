@@ -40,6 +40,9 @@ if (["true", "1"].includes(process.env.TRUST_PROXY))
   throw Error(
     "TRUST_PROXY must name explicit trusted proxy addresses, not all clients.",
   );
+const renderFreeProxy = process.env.RENDER_FREE_PROXY === "true";
+if (renderFreeProxy && (!production || process.env.RENDER !== "true" || process.env.TRUST_PROXY))
+  throw Error("RENDER_FREE_PROXY is supported only on Render Free without TRUST_PROXY.");
 const imageStorage = local
   ? undefined
   : supabaseImages({
@@ -74,7 +77,7 @@ const { app, store } = await createApp({
   secureCookies: production,
   production,
   publicOrigin: process.env.PUBLIC_ORIGIN,
-  trustProxy: process.env.TRUST_PROXY || false,
+  trustProxy: renderFreeProxy ? 1 : process.env.TRUST_PROXY || false,
   mfaEncryptionKey: process.env.MFA_ENCRYPTION_KEY,
 });
 const server = createServer(app);

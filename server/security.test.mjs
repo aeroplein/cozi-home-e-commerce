@@ -351,6 +351,25 @@ test("HTTPS, proxy trust, cookies and production checkout fail closed", async (t
   );
 });
 
+test("single trusted Render proxy uses the nearest forwarded client for rate limits", async (t) => {
+  const { client } = await fixture(t, {
+    production: true,
+    publicOrigin: "https://shop.example.test",
+    allowedOrigins: ["https://shop.example.test"],
+    trustProxy: 1,
+    mfaEncryptionKey: randomBytes(32).toString("base64"),
+  });
+  const user = client();
+  for (let i = 0; i < 6; i++) {
+    const response = await user.call("/api/admin/setup", "POST", {}, {
+      "X-Forwarded-Proto": "https",
+      "X-Forwarded-For": `203.0.113.${i + 1}, 198.51.100.1`,
+      Origin: "https://shop.example.test",
+    });
+    assert.equal(response.response.status, i === 5 ? 429 : 403);
+  }
+});
+
 test("cross-site writes, malformed bodies and password guessing are rejected", async (t) => {
   const { client, base } = await fixture(t);
   const user = client();
