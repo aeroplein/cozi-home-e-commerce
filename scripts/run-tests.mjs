@@ -26,6 +26,7 @@ const files = [
   "server/commerce.test.mjs",
   "server/security.test.mjs",
   "server/cart.test.mjs",
+  "server/demo-payments.test.mjs",
   "server/cloud-storage.test.mjs",
   "server/acceptance.test.mjs",
   "scripts/test-evidence.test.mjs",

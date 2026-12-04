@@ -113,6 +113,12 @@ Test kataloğu 55 case içerir; otomatik, manuel ve blokeli senaryolar ayrı de�
 
 Belgelenmiş sonuçlar belirli bir koşuma aittir; manuel ve blokeli testler otomatik başarı sayılmaz. Testlerin geçmesi tek başına üretim güvenliği, erişilebilirlik uygunluğu veya gerçek satış onayı değildir.
 
+### CI/CD ve pull request kontrolleri
+
+GitHub Actions yapılandırmasında pull request'ler için ayrı **Tests and case catalog**, **Typecheck and build**, **Dependency audit**, **secrets** ve **codeql** işleri tanımlıdır. Aynı işler `main` ve `migrate-database` dallarına push edildiğinde de çalışacak şekilde ayarlanmıştır. Test kanıtları üretildiyse 14 gün boyunca Actions artefact olarak saklanır.
+
+Dağıtımı Render üstlenir. Şu an servislerin otomatik dağıtımı CI sonucunu beklemeyen **On Commit** ayarındadır; bu nedenle kontrollü CD kapısı henüz tamamlanmış değildir. CI ve güvenlik işlerinin GitHub'da gerçekten çalıştığı doğrulandıktan sonra Render'da **After CI Checks Pass** seçilmeli ve GitHub dal korumasında ilgili işler zorunlu tutulmalıdır. Render `skipped` ve `neutral` sonuçlarını da geçer kabul ettiğinden, zorunlu kontrollerin gerçekten çalıştığı ayrıca doğrulanmalıdır. Bu ayarlar ve testler doğrulanmadan CD güvence altında gösterilmez.
+
 ## Güvenlik ve kapsam
 
 Parolalar Argon2id ile özetlenir; yönetim işlemleri TOTP doğrulaması ve sunucu tarafı yetki kontrolleri gerektirir. Oturumlar HttpOnly çerezlerle yönetilir. Fiyat, stok ve sipariş sahipliği sunucuda kontrol edilir. Bu kontrollerin sınırları ve kanıtları [tehdit modeli](docs/SECURITY_ARCHITECTURE.md) ve [kabul raporunda](docs/SECURITY_ACCEPTANCE.md) açıklanır.
@@ -145,3 +151,6 @@ storage/                Yerel çalışma zamanı verisi; Git dışında
 | [Görsel manifesti](docs/COZI_ASSETS.json) | Prototip ürün görsellerinin kaynakları ve istemleri |
 
 Eski örnek katalogdan geçiş gerekiyorsa önce `npm run backup`, ardından `node server/migrate-cozi.mjs` çalıştırın. Yeni kurulumda bu işlem gerekmez. Kaynak tasarım: [Google AI Studio](https://ai.studio/apps/defaca8e-d35e-4ddc-acab-174398ae1846).
+### Demo ödeme ve Spark
+
+Demo ödeme akışı varsayılan olarak kapalıdır. Etkinleştirildiğinde sepeti kullanarak sentetik bir işlem oluşturur. Ayrı Spark işi risk skorunu hazırlar. Kurulum ve yayın sırası için [fraud demo rehberine](docs/DEMO_FRAUD.md) bakın.
