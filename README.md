@@ -151,3 +151,6 @@ storage/                Yerel çalışma zamanı verisi; Git dışında
 | [Görsel manifesti](docs/COZI_ASSETS.json) | Prototip ürün görsellerinin kaynakları ve istemleri |
 
 Eski örnek katalogdan geçiş gerekiyorsa önce `npm run backup`, ardından `node server/migrate-cozi.mjs` çalıştırın. Yeni kurulumda bu işlem gerekmez. Kaynak tasarım: [Google AI Studio](https://ai.studio/apps/defaca8e-d35e-4ddc-acab-174398ae1846).
+### Demo ödeme ve Spark
+
+Demo ödeme akışı varsayılan olarak kapalıdır. Etkinleştirildiğinde sepeti kullanarak sentetik bir işlem oluşturur. Ayrı Spark işi risk skorunu hazırlar. Kurulum ve yayın sırası için [fraud demo rehberine](docs/DEMO_FRAUD.md) bakın.

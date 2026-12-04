@@ -40,6 +40,7 @@ export async function createApp({
   publicOrigin = allowedOrigins[0],
   trustProxy = false,
   mfaEncryptionKey,
+  demoPayments,
 } = {}) {
   store ??= await Store.open(join(dataDirectory, "ticket.sqlite"));
   secureCookies = production || secureCookies;
@@ -678,6 +679,10 @@ export async function createApp({
       ? (await store.activeGuest(hash(token), Date.now()))?.token_hash
       : null;
   };
+  app.get("/api/demo-payments/config", (_req, res) =>
+    res.json({ enabled: Boolean(demoPayments), localCheckout: !production }),
+  );
+  demoPayments?.install(app, { store, guestHash, rateLimit, asyncRoute });
   app.post(
     "/api/guest/session",
     rateLimit(30, 60 * 1000),
