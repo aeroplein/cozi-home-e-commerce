@@ -416,7 +416,7 @@ test("schema migration v2 -> v3, v3 reopen, future version rejection, and backup
   const dir = mkdtempSync(join(tmpdir(), "ticket-migration-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
 
-  const dbPath = join(dir, "ticket.sqlite");
+  const dbPath = join(dir, "cozi-home.sqlite");
   // Create a v2-like database first
   const initial = (await Store.open(dbPath));
   const product = (await initial.products()).find((p) => p.variants[0].stockQuantity > 0);
@@ -455,19 +455,19 @@ test("schema migration v2 -> v3, v3 reopen, future version rejection, and backup
     join(backupDir, "uploads", `${randomUUID()}.png`),
     Buffer.from("png"),
   );
-  await backup(reopened.db, join(backupDir, "ticket.sqlite"));
+  await backup(reopened.db, join(backupDir, "cozi-home.sqlite"));
   writeFileSync(
     join(backupDir, "manifest.json"),
     JSON.stringify({
       completed: true,
-      database: "ticket.sqlite",
+      database: "cozi-home.sqlite",
       imageCount: 1,
     }),
   );
   reopened.close();
 
   restoreBackup(backupDir, restoredDir);
-  const restored = (await Store.open(join(restoredDir, "ticket.sqlite"), { seed: false }));
+  const restored = (await Store.open(join(restoredDir, "cozi-home.sqlite"), { seed: false }));
   assert.equal((await restored.cart(sessionHash)).items.length, 1);
   restored.close();
 

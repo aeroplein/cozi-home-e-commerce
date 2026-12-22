@@ -55,12 +55,14 @@ export async function migrateCozi(store) {
   });
 }
 
+import { resolveSqliteDatabasePath } from "./database.mjs";
+
 if (
   process.argv[1] &&
   resolve(process.argv[1]) === fileURLToPath(import.meta.url)
 ) {
   const store = await Store.open(
-    resolve(process.env.DATA_DIRECTORY || "storage", "ticket.sqlite"),
+    resolveSqliteDatabasePath(resolve(process.env.DATA_DIRECTORY || "storage")),
   );
   try {
     console.log(JSON.stringify(await migrateCozi(store)));

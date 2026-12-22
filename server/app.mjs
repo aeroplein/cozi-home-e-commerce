@@ -11,6 +11,7 @@ import {
 } from "node:fs";
 import { join } from "node:path";
 import { Store, hash } from "./store.mjs";
+import { resolveSqliteDatabasePath } from "./database.mjs";
 import { imageContentMime, imageMime, localImages } from "./image-storage.mjs";
 import { ApiError, fail, imageUrl, languages, text } from "./validation.mjs";
 import {
@@ -42,7 +43,7 @@ export async function createApp({
   mfaEncryptionKey,
   demoPayments,
 } = {}) {
-  store ??= await Store.open(join(dataDirectory, "ticket.sqlite"));
+  store ??= await Store.open(resolveSqliteDatabasePath(dataDirectory));
   secureCookies = production || secureCookies;
   const app = express();
   app.disable("x-powered-by");

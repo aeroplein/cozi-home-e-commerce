@@ -501,12 +501,12 @@ test("TC-OPS-010 incomplete or corrupted backups cannot create a restore target"
   const source = join(directory, "backup"),
     target = join(directory, "restore-target");
   mkdirSync(join(source, "uploads"), { recursive: true });
-  const filename = join(source, "ticket.sqlite");
+  const filename = join(source, "cozi-home.sqlite");
   await backup(store.db, filename);
   const manifest = join(source, "manifest.json");
   for (const data of [
-    { completed: false, database: "ticket.sqlite", imageCount: 0 },
-    { completed: true, database: "ticket.sqlite", imageCount: 1 },
+    { completed: false, database: "cozi-home.sqlite", imageCount: 0 },
+    { completed: true, database: "cozi-home.sqlite", imageCount: 1 },
   ]) {
     writeFileSync(manifest, JSON.stringify(data));
     assert.throws(() => restoreBackup(source, target));
@@ -516,7 +516,7 @@ test("TC-OPS-010 incomplete or corrupted backups cannot create a restore target"
     manifest,
     JSON.stringify({
       completed: true,
-      database: "ticket.sqlite",
+      database: "cozi-home.sqlite",
       imageCount: 0,
     }),
   );

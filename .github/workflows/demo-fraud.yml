@@ -3,6 +3,8 @@ on:
   pull_request:
     paths:
       - 'fraud_detection_pipeline/**'
+      - 'server/demo-payments*.mjs'
+      - 'src/components/DemoCheckout.tsx'
       - 'scripts/verify-demo-checkout.mjs'
       - '.github/workflows/demo-fraud.yml'
   workflow_dispatch:
@@ -33,6 +35,8 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m pip install pyspark==4.0.1 numpy==2.2.6
+      - run: python fraud_detection_pipeline/test_pipeline.py
+        if: github.event_name == 'pull_request'
       - run: spark-submit --master 'local[2]' fraud_detection_pipeline/demo_batch.py train demo-model --version "${GITHUB_SHA::12}.${GITHUB_RUN_ID}"
       - uses: actions/setup-node@v7
         if: github.event_name == 'pull_request'

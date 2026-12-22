@@ -7,9 +7,18 @@ import test from "node:test";
 import { createClient } from "@libsql/client";
 import { readCatalogBackup, transferCatalog } from "./catalog-transfer.mjs";
 import { libsqlBackend } from "./database.mjs";
-import { localImages } from "./image-storage.mjs";
+import { localImages, supabaseImages } from "./image-storage.mjs";
 import { hash, Store } from "./store.mjs";
 import { orderBodyFromCart } from "./test-support.mjs";
+
+test("Supabase missing objects are distinguished from other 400 errors", async () => {
+  const image = (body) => supabaseImages({
+    url: "https://example.com", key: "test", bucket: "catalog",
+    request: async () => new Response(JSON.stringify(body), { status: 400 }),
+  });
+  assert.equal(await image({ statusCode: "404", error: "not_found", message: "Object not found" }).get("a.png"), null);
+  await assert.rejects(image({ statusCode: "400", error: "bad_request", message: "Bad request" }).get("a.png"), /Catalog image read failed/);
+});
 
 async function scratch(t) {
   const directory = await mkdtemp(join(tmpdir(), "cozi-transfer-"));
@@ -134,7 +143,7 @@ test("schema initialization uses statements on the active transaction", async ()
 
 test("catalog backup import preserves referenced photos, excludes accounts and repeats safely", async (t) => {
   const directory = await scratch(t);
-  const sqlite = await Store.open(join(directory, "ticket.sqlite"));
+  const sqlite = await Store.open(join(directory, "cozi-home.sqlite"));
   try {
     await sqlite.insertAdmin(
       randomUUID(),
@@ -149,7 +158,7 @@ test("catalog backup import preserves referenced photos, excludes accounts and r
     join(directory, "manifest.json"),
     JSON.stringify({
       completed: true,
-      database: "ticket.sqlite",
+      database: "cozi-home.sqlite",
     }),
   );
   const data = await readCatalogBackup(directory);

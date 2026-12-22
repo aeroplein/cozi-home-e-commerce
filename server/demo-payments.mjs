@@ -4,7 +4,16 @@ import { ApiError } from "./validation.mjs";
 
 const day = 86_400_000;
 const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
-const scenarios = ["routine", "unusual"];
+const scenarios = ["routine", "unusual", "compare"];
+const comparisonKeys = ["routine", "local", "unusual", "frictionless", "longGap", "oneRecent"];
+const isScore = (value) => Number.isFinite(value) && value >= 0 && value <= 1;
+
+function validComparison(comparison, score) {
+  return comparison !== null && typeof comparison === "object" &&
+    Object.keys(comparison).length === comparisonKeys.length &&
+    comparisonKeys.every((k) => Object.hasOwn(comparison, k) && isScore(comparison[k])) &&
+    comparison.unusual === score;
+}
 
 export async function openDemoPayments(backend, key) {
   if (!/^[A-Za-z0-9_-]{43,128}$/.test(key ?? ""))
@@ -17,11 +26,39 @@ export async function openDemoPayments(backend, key) {
     lease TEXT, lease_until INTEGER, tries INTEGER NOT NULL DEFAULT 0,
     score REAL, model_version TEXT, UNIQUE(owner, attempt)
   )`);
-  const prune = () => db.run("DELETE FROM demo_payments WHERE created <= ?", Date.now() - day);
+  // Keep existing payment queues compatible. The unusual score lives on the payment.
+  await db.run(`CREATE TABLE IF NOT EXISTS demo_comparisons (
+    payment_id TEXT PRIMARY KEY REFERENCES demo_payments(id) ON DELETE CASCADE,
+    routine REAL NOT NULL, local_score REAL NOT NULL
+  )`);
+  // Older comparisons have no matched controls. Never fill unmeasured scores with zero.
+  await db.run(`CREATE TABLE IF NOT EXISTS demo_controls (
+    payment_id TEXT PRIMARY KEY REFERENCES demo_comparisons(payment_id) ON DELETE CASCADE,
+    frictionless REAL NOT NULL, long_gap REAL NOT NULL, one_recent REAL NOT NULL
+  )`);
+  const withScores = `SELECT p.*, c.routine, c.local_score, x.frictionless, x.long_gap, x.one_recent
+    FROM demo_payments p LEFT JOIN demo_comparisons c ON c.payment_id=p.id
+    LEFT JOIN demo_controls x ON x.payment_id=p.id`;
+  const prune = async () => {
+    const cutoff = Date.now() - day;
+    await db.run(`DELETE FROM demo_controls WHERE payment_id IN
+      (SELECT id FROM demo_payments WHERE created <= ?)`, cutoff);
+    await db.run(`DELETE FROM demo_comparisons WHERE payment_id IN
+      (SELECT id FROM demo_payments WHERE created <= ?)`, cutoff);
+    await db.run("DELETE FROM demo_payments WHERE created <= ?", cutoff);
+  };
   const ownerKey = (owner) => createHmac("sha256", key).update(owner).digest("hex");
   const publicResult = (row) => ({
     id: row.id, amountInKurus: row.amount, state: row.state === "running" ? "pending" : row.state,
     score: row.score, modelVersion: row.model_version,
+    ...(row.routine != null && {
+      comparison: {
+        routine: row.routine, local: row.local_score, unusual: row.score,
+        ...(row.frictionless != null && {
+          frictionless: row.frictionless, longGap: row.long_gap, oneRecent: row.one_recent,
+        }),
+      },
+    }),
   });
   function requireWorker(req) {
     const actual = Buffer.from(req.get("authorization") || "");
@@ -44,7 +81,7 @@ export async function openDemoPayments(backend, key) {
         const owner = ownerKey(guest);
         const row = await db.transaction(async () => {
           await prune();
-          const existing = await db.get("SELECT * FROM demo_payments WHERE owner=? AND attempt=?", owner, attempt);
+          const existing = await db.get(`${withScores} WHERE owner=? AND attempt=?`, owner, attempt);
           if (existing) {
             if (existing.cart_version !== cartVersion || existing.scenario !== scenario || existing.amount !== expectedAmount)
               throw new ApiError(409, "DEMO_CONFLICT", "Demo girişimi değişti.");
@@ -68,7 +105,7 @@ export async function openDemoPayments(backend, key) {
       app.get("/api/demo-payments/:id", rateLimit(30, 60_000), asyncRoute(async (req, res) => {
         const guest = await guestHash(req);
         const row = guest && uuid.test(req.params.id) && await db.get(
-          "SELECT * FROM demo_payments WHERE id=? AND owner=? AND created>?",
+          `${withScores} WHERE id=? AND owner=? AND created>?`,
           req.params.id, ownerKey(guest), Date.now() - day,
         );
         if (!row) throw new ApiError(404, "NOT_FOUND", "Demo işlemi bulunamadı.");
@@ -93,18 +130,35 @@ export async function openDemoPayments(backend, key) {
       }));
       app.post("/api/internal/demo-payments/:id/result", rateLimit(60, 60_000), asyncRoute(async (req, res) => {
         requireWorker(req);
-        const { lease, score, modelVersion } = req.body;
+        const { lease, score, modelVersion, comparison } = req.body;
         if (typeof lease !== "string" || !uuid.test(lease) ||
-            !(score === null || (Number.isFinite(score) && score >= 0 && score <= 1 &&
+            (comparison !== undefined && !validComparison(comparison, score)) ||
+            !(score === null || (isScore(score) &&
               typeof modelVersion === "string" && /^[a-zA-Z0-9.-]{1,80}$/.test(modelVersion))))
           throw new ApiError(400, "INVALID_DEMO_RESULT", "Geçersiz demo sonucu.");
-        const result = await db.run(
-          `UPDATE demo_payments SET score=?, model_version=?, lease=NULL, lease_until=NULL,
-            state=CASE WHEN ? IS NOT NULL THEN 'scored' WHEN tries>=2 THEN 'failed' ELSE 'pending' END
-            WHERE id=? AND lease=? AND state='running' AND lease_until>? AND created>?`,
-          score, score === null ? null : modelVersion, score, req.params.id, lease, Date.now(), Date.now() - day,
-        );
-        if (!result.changes) throw new ApiError(409, "DEMO_LEASE_EXPIRED", "Demo iş süresi doldu.");
+        await db.transaction(async () => {
+          const now = Date.now();
+          const row = await db.get(
+            `UPDATE demo_payments SET score=?, model_version=?, lease=NULL, lease_until=NULL,
+              state=CASE WHEN ? IS NOT NULL THEN 'scored' WHEN tries>=2 THEN 'failed' ELSE 'pending' END
+              WHERE id=? AND lease=? AND state='running' AND lease_until>? AND created>?
+              RETURNING scenario`,
+            score, score === null ? null : modelVersion, score, req.params.id, lease, now, now - day,
+          );
+          if (!row) throw new ApiError(409, "DEMO_LEASE_EXPIRED", "Demo iş süresi doldu.");
+          if (score !== null && (row.scenario === "compare") !== (comparison !== undefined))
+            throw new ApiError(400, "INVALID_DEMO_RESULT", "Geçersiz demo sonucu.");
+          if (comparison) {
+            await db.run(
+              "INSERT INTO demo_comparisons (payment_id,routine,local_score) VALUES (?,?,?)",
+              req.params.id, comparison.routine, comparison.local,
+            );
+            await db.run(
+              "INSERT INTO demo_controls (payment_id,frictionless,long_gap,one_recent) VALUES (?,?,?,?)",
+              req.params.id, comparison.frictionless, comparison.longGap, comparison.oneRecent,
+            );
+          }
+        });
         res.json({ ok: true });
       }));
     },

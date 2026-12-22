@@ -74,7 +74,7 @@ React mağaza / yönetim paneli
 - **Demo sipariş:** Sunucu fiyatı ve stoğu yeniden kontrol eder; sipariş ve stok güncellemesi veritabanı işlemi içinde kaydedilir. Tekrar gönderimler idempotency anahtarıyla ele alınır.
 - **Misafir erişimi:** Siparişler sunucuda HttpOnly misafir oturumuna bağlanır. Çıkış, erişimi kapatır; kayıtları silmez.
 
-Yerel varsayılanda veritabanı `storage/ticket.sqlite`, yüklemeler `storage/uploads/` altındadır. `storage/` Git'e dahil edilmez. İlk veritabanı oluşturulduğunda örnek katalog yüklenir; sonraki panel değişiklikleri korunur. Bulut yapılandırması ve aktarım adımları için [Render / Turso rehberine](docs/RENDER_TURSO_MIGRATION.md) bakın.
+Yerel varsayılanda veritabanı `storage/cozi-home.sqlite`, yüklemeler `storage/uploads/` altındadır. Eski `storage/ticket.sqlite` varsa ilk açılışta (veya ilk yedekte) yeni ada kopyalanır ve eski dosya yerinde kalır; bu adımdan önce eski sunucuyu kapatın, aksi halde eski sunucunun sonradan yazdığı kayıtlar yeni veritabanına geçmez. `storage/` Git'e dahil edilmez. İlk veritabanı oluşturulduğunda örnek katalog yüklenir; sonraki panel değişiklikleri korunur. Bulut yapılandırması ve aktarım adımları için [Render / Turso rehberine](docs/RENDER_TURSO_MIGRATION.md) bakın.
 
 ## Yerel kurulum
 

@@ -19,7 +19,7 @@ Tasarım teknikleri: sınır değerler (adet 0/1/99/100 ve 5 MiB dosya sınırı
 
 ## Ortam ve veriler
 
-Otomatik testler Node 24.14+ üzerinde SQLite ve Express'i geçici işletim sistemi dizininde, `127.0.0.1` üzerinde rastgele portlarla açar. Mevcut `storage/ticket.sqlite` ve kullanıcının 3000 portundaki mağazası test hedefi değildir. Başlangıç ürünleri fixture'a aktarılır; ad/e-posta/adres/parola/TOTP anahtarları kurgu veya test için rastgele üretilmiştir. Gerçek kart veya müşteri verisi kullanılmaz.
+Otomatik testler Node 24.14+ üzerinde SQLite ve Express'i geçici işletim sistemi dizininde, `127.0.0.1` üzerinde rastgele portlarla açar. Mevcut `storage/cozi-home.sqlite` ve kullanıcının 3000 portundaki mağazası test hedefi değildir. Başlangıç ürünleri fixture'a aktarılır; ad/e-posta/adres/parola/TOTP anahtarları kurgu veya test için rastgele üretilmiştir. Gerçek kart veya müşteri verisi kullanılmaz.
 
 Her fixture ayrı veritabanı/oturum kullanır. Sunucu kapanışı ve veritabanı kapatıldıktan sonra yalnızca izinli geçici dizin öneki doğrulanarak temizlik yapılır. Hata enjeksiyonu yapan SQLite tetikleyicileri yalnızca bu dizinlerde oluşturulur. Üretimde MFA/rol/ödeme korumaları gevşetilmez.
 

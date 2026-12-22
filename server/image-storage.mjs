@@ -96,6 +96,10 @@ export function supabaseImages({ url, key, bucket, request = fetch }) {
         "authenticated/" + bucket + "/" + checkedName(name),
       );
       if (response.status === 404) return null;
+      if (response.status === 400) {
+        const error = await response.json().catch(() => null);
+        if (String(error?.statusCode) === "404" && error?.error === "not_found" && error?.message === "Object not found") return null;
+      }
       if (!response.ok) throw Error("Catalog image read failed.");
       if (Number(response.headers.get("content-length")) > 5 * 1024 * 1024)
         throw Error("Catalog image exceeds size limit.");

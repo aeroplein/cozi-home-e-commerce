@@ -10,6 +10,10 @@ import {
 } from "node:fs";
 import { resolve, join } from "node:path";
 import { pathToFileURL } from "node:url";
+import {
+  DATABASE_FILENAME,
+  SUPPORTED_BACKUP_DATABASES,
+} from "./database.mjs";
 
 export function restoreBackup(sourceDirectory, targetDirectory) {
   const source = resolve(sourceDirectory),
@@ -23,12 +27,12 @@ export function restoreBackup(sourceDirectory, targetDirectory) {
   );
   if (
     manifest.completed !== true ||
-    manifest.database !== "ticket.sqlite" ||
+    !SUPPORTED_BACKUP_DATABASES.includes(manifest.database) ||
     !Number.isSafeInteger(manifest.imageCount) ||
     manifest.imageCount < 0
   )
     throw Error("Yedek manifesti geçersiz.");
-  const database = join(source, "ticket.sqlite");
+  const database = join(source, manifest.database);
   if (!lstatSync(database).isFile() || lstatSync(database).isSymbolicLink())
     throw Error("Geçersiz yedek veritabanı.");
   const db = new DatabaseSync(database, { readOnly: true });
@@ -58,7 +62,7 @@ export function restoreBackup(sourceDirectory, targetDirectory) {
   mkdirSync(target, { recursive: true, mode: 0o700 });
   copyFileSync(
     database,
-    join(target, "ticket.sqlite"),
+    join(target, DATABASE_FILENAME),
     constants.COPYFILE_EXCL,
   );
   mkdirSync(join(target, "uploads"), { mode: 0o700 });

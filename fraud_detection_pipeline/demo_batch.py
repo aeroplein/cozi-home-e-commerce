@@ -3,6 +3,7 @@ import argparse
 import json
 import math
 import os
+import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from urllib.error import HTTPError
@@ -24,6 +25,15 @@ from train_pipeline import build_ml_pipeline, prepare_chronological_data
 
 SCHEMA_VERSION = 1
 DEMO_AMOUNT_SCALE = 30  # Synthetic TRY distribution, not an exchange rate.
+# "local" is the fixed Istanbul reference for the four one-factor comparisons.
+COMPARISON = ("routine", "local", "unusual", "frictionless", "longGap", "oneRecent")
+HISTORY_MINUTES = {
+    "routine": (180, 85, 20),
+    "longGap": (180, 85, 39, 24, 21, 20),  # Keep four events in the last hour.
+    "oneRecent": (180, 85, 80, 70, 65, 1),  # Keep the last event one minute ago.
+}
+CONTROL_MINUTES = (180, 85, 20, 5, 2, 1)
+HISTORY_AMOUNTS = (620, 780, 720, 120, 95, 110)
 SCORING_SCHEMA = StructType([field for field in TRANSACTION_SCHEMA if field.name != "is_fraud"])
 
 
@@ -44,20 +54,47 @@ def train(spark, output, version):
     }), encoding="utf-8")
     jobs = [
         {"id": f"smoke-{scenario}", "scenario": scenario, "created": 1_800_000_000_000, "amount": 125_000}
-        for scenario in ("routine", "unusual")
+        for scenario in ("routine", "unusual", "compare")
     ]
-    smoke_scores, loaded_version = score(spark, output, jobs)
-    if loaded_version != version or set(smoke_scores) != {job["id"] for job in jobs} or any(
+    smoke_scores, loaded_version = score(spark, output, expand_jobs(jobs))
+    comparison = result_for(jobs[-1], smoke_scores)["comparison"]
+    if loaded_version != version or any(
         not math.isfinite(value) or not 0 <= value <= 1 for value in smoke_scores.values()
-    ):
-        raise ValueError("Demo artifact did not score both scenarios.")
-    print("Reloaded artifact scored both synthetic scenarios.")
+    ) or any(comparison[name] != smoke_scores[f"smoke-{name}"] for name in ("routine", "unusual")):
+        raise ValueError("Demo artifact failed the checkout comparison.")
+    print("Reloaded artifact scored single and matched checkout scenarios.")
+
+
+def expand_jobs(jobs):
+    """Keep the same amount and timestamp, but isolate each scenario's window history."""
+    targets = []
+    for job in jobs:
+        if job["scenario"] == "compare":
+            targets.extend({**job, "id": f"{job['id']}:{name}", "scenario": name}
+                           for name in COMPARISON)
+        elif job["scenario"] in ("routine", "unusual"):
+            targets.append(job)
+        else:
+            raise ValueError("Unknown demo scenario.")
+    return targets
+
+
+def result_for(job, scores):
+    if job["scenario"] != "compare":
+        return {"score": scores[job["id"]]}
+    comparison = {name: scores[f"{job['id']}:{name}"] for name in COMPARISON}
+    return {"score": comparison["unusual"], "comparison": comparison}
 
 
 def scenario_rows(job):
     target = job["id"]
     instant = datetime.fromtimestamp(job["created"] / 1000, tz=timezone.utc)
-    unusual = job["scenario"] == "unusual"
+    if job["scenario"] not in COMPARISON:
+        raise ValueError("A single demo scenario is required.")
+    scenario = job["scenario"]
+    minutes = HISTORY_MINUTES.get(scenario, CONTROL_MINUTES)
+    city = CITIES[1] if scenario == "unusual" else CITIES[0]
+    status = "frictionless" if scenario in ("routine", "frictionless") else "challenge_fail"
 
     def row(identity, minutes_ago, amount, city, status):
         country, latitude, longitude = city
@@ -67,13 +104,9 @@ def scenario_rows(job):
             5712, "cozi_demo", country, latitude, longitude,
         )
 
-    history = [row(f"{target}-history-{i}", minutes, amount, CITIES[0], "frictionless")
-               for i, (minutes, amount) in enumerate([(180, 620), (85, 780), (20, 720)])]
-    if unusual:
-        history += [row(f"{target}-recent-{i}", minutes, amount, CITIES[0], "frictionless")
-                    for i, (minutes, amount) in enumerate([(5, 120), (2, 95), (1, 110)])]
-    return history + [row(target, 0, job["amount"] / 100, CITIES[1 if unusual else 0],
-                          "challenge_fail" if unusual else "frictionless")]
+    history = [row(f"{target}-history-{i}", age, HISTORY_AMOUNTS[i], CITIES[0], "frictionless")
+               for i, age in enumerate(minutes)]
+    return history + [row(target, 0, job["amount"] / 100, city, status)]
 
 
 class NoRedirect(HTTPRedirectHandler):
@@ -122,11 +155,16 @@ def main():
     parser.add_argument("command", choices=["train", "score"])
     parser.add_argument("bundle", type=Path)
     parser.add_argument("--version", default="local")
+    parser.add_argument("--watch-local", action="store_true",
+                        help="Keep checking a loopback checkout queue in the local demo.")
     args = parser.parse_args()
+    if args.watch_local and (args.command != "score" or
+                             urlsplit(os.environ["DEMO_FRAUD_ORIGIN"]).hostname != "127.0.0.1"):
+        parser.error("--watch-local requires a loopback scoring endpoint.")
     if args.command == "score":
         post = worker_api()
-        jobs = post("claim", {})["jobs"]
-        if not jobs:
+        jobs = [] if args.watch_local else post("claim", {})["jobs"]
+        if not jobs and not args.watch_local:
             print("No demo payments pending.")
             return
     spark = (SparkSession.builder.appName("CoziDemoFraud")
@@ -137,25 +175,38 @@ def main():
         if args.command == "train":
             train(spark, args.bundle, args.version)
             return
-        try:
-            scores, version = score(spark, args.bundle, jobs)
-        except Exception:
-            for job in jobs:
-                post(f"{job['id']}/result", {"lease": job["lease"], "score": None})
-            raise
-        expired = 0
-        for job in jobs:
-            try:
-                post(f"{job['id']}/result", {
-                    "lease": job["lease"], "score": scores[job["id"]], "modelVersion": version,
-                })
-            except HTTPError as error:
-                if error.code != 409:
-                    raise
-                expired += 1
-        print(f"Processed {len(jobs) - expired} demo payments. Expired claims: {expired}.")
+        if not args.watch_local:
+            process_jobs(spark, args.bundle, jobs, post)
+            return
+        print("Local Spark checkout worker ready.", flush=True)
+        while True:
+            jobs = post("claim", {})["jobs"]
+            if jobs:
+                process_jobs(spark, args.bundle, jobs, post)
+            time.sleep(5)
     finally:
         spark.stop()
+
+
+def process_jobs(spark, bundle, jobs, post):
+    try:
+        scores, version = score(spark, bundle, expand_jobs(jobs))
+        results = [result_for(job, scores) for job in jobs]
+    except Exception:
+        for job in jobs:
+            post(f"{job['id']}/result", {"lease": job["lease"], "score": None})
+        raise
+    expired = 0
+    for job, result in zip(jobs, results):
+        try:
+            post(f"{job['id']}/result", {
+                "lease": job["lease"], **result, "modelVersion": version,
+            })
+        except HTTPError as error:
+            if error.code != 409:
+                raise
+            expired += 1
+    print(f"Processed {len(jobs) - expired} demo payments. Expired claims: {expired}.", flush=True)
 
 
 if __name__ == "__main__":

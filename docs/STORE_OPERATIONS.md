@@ -42,7 +42,7 @@ Yeni/düzenlenen kategoriler mağazanın kategori listelerine gelir. Kategori ba
 
 | Veri | Konum / tablo |
 |---|---|
-| Veritabanı | `storage/ticket.sqlite` |
+| Veritabanı | `storage/cozi-home.sqlite` (eski `ticket.sqlite` ilk açılışta kopyalanır; önce eski sunucuyu kapatın) |
 | Kategoriler ve çevirileri | `categories`, `category_texts` |
 | Ürün, fiyat ve yayın durumu | `products` |
 | Ürünün TR/EN/DE metinleri | `product_texts` |
