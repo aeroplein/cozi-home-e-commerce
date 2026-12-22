@@ -383,7 +383,7 @@ test("cart isolation, CSRF rejection, atomic logout with concurrent request and 
   // Expired session cleanup preserves order-owning sessions while purging their carts
   const expiredHash = hash("expired-without-orders");
   store.db
-    .prepare("INSERT INTO guest_sessions (token_hash, expires_at) VALUES (?, 1)")
+    .prepare("INSERT INTO guest_sessions (guest_hash, expires_at) VALUES (?, 1)")
     .run(expiredHash);
   store.db
     .prepare(
@@ -394,7 +394,7 @@ test("cart isolation, CSRF rejection, atomic logout with concurrent request and 
   await bob.call("/api/guest/session", "POST", {});
   assert.equal(
     store.db
-      .prepare("SELECT token_hash FROM guest_sessions WHERE token_hash=?")
+      .prepare("SELECT guest_hash FROM guest_sessions WHERE guest_hash=?")
       .get(expiredHash),
     undefined,
   );
@@ -407,7 +407,7 @@ test("cart isolation, CSRF rejection, atomic logout with concurrent request and 
   // Alice's order-owning session row remains for FK integrity with order_owners
   assert.ok(
     store.db
-      .prepare("SELECT token_hash FROM guest_sessions WHERE token_hash=?")
+      .prepare("SELECT guest_hash FROM guest_sessions WHERE guest_hash=?")
       .get(hash(oldCookie)),
   );
 });

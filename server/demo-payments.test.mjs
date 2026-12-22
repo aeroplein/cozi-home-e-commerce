@@ -116,7 +116,7 @@ test("one demo job publishes six scores atomically for the same guest and model"
   assert.equal((await other.call(path)).response.status, 404);
   assert.equal(store.db.prepare("SELECT COUNT(*) AS n FROM orders").get().n, 0);
 
-  backend.raw.prepare("UPDATE demo_payments SET created=0 WHERE id=?").run(job.id);
+  backend.raw.prepare("UPDATE demo_payments SET created_at=0 WHERE id=?").run(job.id);
   assert.equal((await guest.call(path)).response.status, 404);
   await post({ ...payload, attempt: randomUUID(), scenario: "unusual" });
   assert.equal(backend.raw.prepare("SELECT COUNT(*) AS n FROM demo_comparisons").get().n, 0);

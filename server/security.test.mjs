@@ -69,7 +69,7 @@ test("guest sessions isolate receipts, replay keys and expiry without browser-re
   assert.equal(
     (
       await bob.call(`/api/orders/${id}`, "GET", undefined, {
-        Authorization: `Bearer ${(await store.orderToken(id))}`,
+        Authorization: `Bearer ${id}`,
       })
     ).response.status,
     404,
@@ -92,7 +92,7 @@ test("guest sessions isolate receipts, replay keys and expiry without browser-re
     1,
   );
   store.db
-    .prepare("UPDATE guest_sessions SET expires_at=0 WHERE token_hash=?")
+    .prepare("UPDATE guest_sessions SET expires_at=0 WHERE guest_hash=?")
     .run(hash(alice.jar.get("ticket_guest")));
   assert.equal((await alice.call(`/api/orders/${id}`)).response.status, 404);
   assert.deepEqual((await alice.call("/api/orders")).data.orders, []);
@@ -124,7 +124,7 @@ test("MFA challenges cannot administer, expire, rotate cookies and reject a reus
   const owner = client();
   const { secret, step, adminId } = await authenticate(owner);
   const encrypted = store.db
-    .prepare("SELECT mfa_secret FROM admin_security WHERE admin_id=?")
+    .prepare("SELECT mfa_secret FROM admin_access WHERE admin_id=?")
     .get(adminId).mfa_secret;
   assert.ok(!encrypted.includes(secret));
   const cookie = owner.jar.get("ticket_admin");
@@ -202,7 +202,7 @@ test("roles are checked on every request and audit rows commit with changes", as
   ).data;
   const role = (value) =>
     store.db
-      .prepare("UPDATE admin_security SET role=? WHERE admin_id=?")
+      .prepare("UPDATE admin_access SET role=? WHERE admin_id=?")
       .run(value, adminId);
   role("catalog");
   assert.equal((await owner.call("/api/admin/products")).response.status, 200);

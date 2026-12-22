@@ -137,6 +137,30 @@ export function libsqlBackend(client) {
   };
 }
 
+export async function hasColumn(db, table, column) {
+  return Boolean(
+    await db.get(
+      "SELECT 1 AS found FROM pragma_table_info(?) WHERE name=?",
+      table,
+      column,
+    ),
+  );
+}
+
+// Table and column names below are fixed literals from the caller, never input.
+export async function renameColumn(db, table, from, to) {
+  if (await hasColumn(db, table, from))
+    await db.run(`ALTER TABLE ${table} RENAME COLUMN ${from} TO ${to}`);
+}
+
+export async function renameTable(db, from, to) {
+  const exists = await db.get(
+    "SELECT 1 AS found FROM sqlite_master WHERE type='table' AND name=?",
+    from,
+  );
+  if (exists) await db.run(`ALTER TABLE ${from} RENAME TO ${to}`);
+}
+
 export function database(backend) {
   const scope = new AsyncLocalStorage();
   const query = (action) => {

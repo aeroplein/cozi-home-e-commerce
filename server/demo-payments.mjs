@@ -1,5 +1,5 @@
 import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
-import { database } from "./database.mjs";
+import { database, renameColumn } from "./database.mjs";
 import { ApiError } from "./validation.mjs";
 
 const day = 86_400_000;
@@ -21,41 +21,55 @@ export async function openDemoPayments(backend, key) {
   const db = database(backend);
   await db.run(`CREATE TABLE IF NOT EXISTS demo_payments (
     id TEXT PRIMARY KEY, owner TEXT NOT NULL, attempt TEXT NOT NULL,
-    cart_version INTEGER NOT NULL, amount INTEGER NOT NULL, scenario TEXT NOT NULL,
-    created INTEGER NOT NULL, state TEXT NOT NULL DEFAULT 'pending',
+    cart_version INTEGER NOT NULL, amount_kurus INTEGER NOT NULL, scenario TEXT NOT NULL,
+    created_at INTEGER NOT NULL, state TEXT NOT NULL DEFAULT 'pending',
     lease TEXT, lease_until INTEGER, tries INTEGER NOT NULL DEFAULT 0,
     score REAL, model_version TEXT, UNIQUE(owner, attempt)
   )`);
   // Keep existing payment queues compatible. The unusual score lives on the payment.
   await db.run(`CREATE TABLE IF NOT EXISTS demo_comparisons (
     payment_id TEXT PRIMARY KEY REFERENCES demo_payments(id) ON DELETE CASCADE,
-    routine REAL NOT NULL, local_score REAL NOT NULL
+    routine_score REAL NOT NULL, local_score REAL NOT NULL
   )`);
   // Older comparisons have no matched controls. Never fill unmeasured scores with zero.
   await db.run(`CREATE TABLE IF NOT EXISTS demo_controls (
     payment_id TEXT PRIMARY KEY REFERENCES demo_comparisons(payment_id) ON DELETE CASCADE,
-    frictionless REAL NOT NULL, long_gap REAL NOT NULL, one_recent REAL NOT NULL
+    frictionless_score REAL NOT NULL, long_gap_score REAL NOT NULL,
+    one_recent_score REAL NOT NULL
   )`);
-  const withScores = `SELECT p.*, c.routine, c.local_score, x.frictionless, x.long_gap, x.one_recent
+  // Rename columns of queues created before these names.
+  await db.transaction(async () => {
+    for (const [table, from, to] of [
+      ["demo_payments", "amount", "amount_kurus"],
+      ["demo_payments", "created", "created_at"],
+      ["demo_comparisons", "routine", "routine_score"],
+      ["demo_controls", "frictionless", "frictionless_score"],
+      ["demo_controls", "long_gap", "long_gap_score"],
+      ["demo_controls", "one_recent", "one_recent_score"],
+    ]) await renameColumn(db, table, from, to);
+  });
+  const withScores = `SELECT p.*, c.routine_score, c.local_score,
+    x.frictionless_score, x.long_gap_score, x.one_recent_score
     FROM demo_payments p LEFT JOIN demo_comparisons c ON c.payment_id=p.id
     LEFT JOIN demo_controls x ON x.payment_id=p.id`;
   const prune = async () => {
     const cutoff = Date.now() - day;
     await db.run(`DELETE FROM demo_controls WHERE payment_id IN
-      (SELECT id FROM demo_payments WHERE created <= ?)`, cutoff);
+      (SELECT id FROM demo_payments WHERE created_at <= ?)`, cutoff);
     await db.run(`DELETE FROM demo_comparisons WHERE payment_id IN
-      (SELECT id FROM demo_payments WHERE created <= ?)`, cutoff);
-    await db.run("DELETE FROM demo_payments WHERE created <= ?", cutoff);
+      (SELECT id FROM demo_payments WHERE created_at <= ?)`, cutoff);
+    await db.run("DELETE FROM demo_payments WHERE created_at <= ?", cutoff);
   };
   const ownerKey = (owner) => createHmac("sha256", key).update(owner).digest("hex");
   const publicResult = (row) => ({
-    id: row.id, amountInKurus: row.amount, state: row.state === "running" ? "pending" : row.state,
+    id: row.id, amountInKurus: row.amount_kurus, state: row.state === "running" ? "pending" : row.state,
     score: row.score, modelVersion: row.model_version,
-    ...(row.routine != null && {
+    ...(row.routine_score != null && {
       comparison: {
-        routine: row.routine, local: row.local_score, unusual: row.score,
-        ...(row.frictionless != null && {
-          frictionless: row.frictionless, longGap: row.long_gap, oneRecent: row.one_recent,
+        routine: row.routine_score, local: row.local_score, unusual: row.score,
+        ...(row.frictionless_score != null && {
+          frictionless: row.frictionless_score, longGap: row.long_gap_score,
+          oneRecent: row.one_recent_score,
         }),
       },
     }),
@@ -83,7 +97,7 @@ export async function openDemoPayments(backend, key) {
           await prune();
           const existing = await db.get(`${withScores} WHERE owner=? AND attempt=?`, owner, attempt);
           if (existing) {
-            if (existing.cart_version !== cartVersion || existing.scenario !== scenario || existing.amount !== expectedAmount)
+            if (existing.cart_version !== cartVersion || existing.scenario !== scenario || existing.amount_kurus !== expectedAmount)
               throw new ApiError(409, "DEMO_CONFLICT", "Demo girişimi değişti.");
             return existing;
           }
@@ -96,7 +110,7 @@ export async function openDemoPayments(backend, key) {
           if (counts.total >= 500 || counts.own >= 10)
             throw new ApiError(429, "DEMO_LIMIT", "Demo işlem sınırına ulaşıldı.");
           const id = randomUUID();
-          await db.run(`INSERT INTO demo_payments (id,owner,attempt,cart_version,amount,scenario,created)
+          await db.run(`INSERT INTO demo_payments (id,owner,attempt,cart_version,amount_kurus,scenario,created_at)
             VALUES (?,?,?,?,?,?,?)`, id, owner, attempt, cartVersion, cart.totalInKurus, scenario, Date.now());
           return db.get("SELECT * FROM demo_payments WHERE id=?", id);
         });
@@ -105,7 +119,7 @@ export async function openDemoPayments(backend, key) {
       app.get("/api/demo-payments/:id", rateLimit(30, 60_000), asyncRoute(async (req, res) => {
         const guest = await guestHash(req);
         const row = guest && uuid.test(req.params.id) && await db.get(
-          `${withScores} WHERE id=? AND owner=? AND created>?`,
+          `${withScores} WHERE id=? AND owner=? AND created_at>?`,
           req.params.id, ownerKey(guest), Date.now() - day,
         );
         if (!row) throw new ApiError(404, "NOT_FOUND", "Demo işlemi bulunamadı.");
@@ -118,7 +132,8 @@ export async function openDemoPayments(backend, key) {
           const now = Date.now();
           await db.run(`UPDATE demo_payments SET state=CASE WHEN tries>=2 THEN 'failed' ELSE 'pending' END,
             lease=NULL, lease_until=NULL WHERE state='running' AND lease_until<=?`, now);
-          const rows = await db.all("SELECT id,amount,scenario,created FROM demo_payments WHERE state='pending' ORDER BY created,id LIMIT 20");
+          const rows = await db.all(`SELECT id, amount_kurus AS amount, scenario, created_at AS created
+            FROM demo_payments WHERE state='pending' ORDER BY created_at,id LIMIT 20`);
           const lease = randomUUID();
           for (const row of rows) await db.run(
             "UPDATE demo_payments SET state='running', lease=?, lease_until=?, tries=tries+1 WHERE id=?",
@@ -141,7 +156,7 @@ export async function openDemoPayments(backend, key) {
           const row = await db.get(
             `UPDATE demo_payments SET score=?, model_version=?, lease=NULL, lease_until=NULL,
               state=CASE WHEN ? IS NOT NULL THEN 'scored' WHEN tries>=2 THEN 'failed' ELSE 'pending' END
-              WHERE id=? AND lease=? AND state='running' AND lease_until>? AND created>?
+              WHERE id=? AND lease=? AND state='running' AND lease_until>? AND created_at>?
               RETURNING scenario`,
             score, score === null ? null : modelVersion, score, req.params.id, lease, now, now - day,
           );
@@ -150,11 +165,11 @@ export async function openDemoPayments(backend, key) {
             throw new ApiError(400, "INVALID_DEMO_RESULT", "Geçersiz demo sonucu.");
           if (comparison) {
             await db.run(
-              "INSERT INTO demo_comparisons (payment_id,routine,local_score) VALUES (?,?,?)",
+              "INSERT INTO demo_comparisons (payment_id,routine_score,local_score) VALUES (?,?,?)",
               req.params.id, comparison.routine, comparison.local,
             );
             await db.run(
-              "INSERT INTO demo_controls (payment_id,frictionless,long_gap,one_recent) VALUES (?,?,?,?)",
+              "INSERT INTO demo_controls (payment_id,frictionless_score,long_gap_score,one_recent_score) VALUES (?,?,?,?)",
               req.params.id, comparison.frictionless, comparison.longGap, comparison.oneRecent,
             );
           }

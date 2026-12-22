@@ -8,7 +8,7 @@ import { createClient } from "@libsql/client";
 import { readCatalogBackup, transferCatalog } from "./catalog-transfer.mjs";
 import { libsqlBackend } from "./database.mjs";
 import { localImages, supabaseImages } from "./image-storage.mjs";
-import { hash, Store } from "./store.mjs";
+import { hash, SCHEMA_VERSION, Store } from "./store.mjs";
 import { orderBodyFromCart } from "./test-support.mjs";
 
 test("Supabase missing objects are distinguished from other 400 errors", async () => {
@@ -134,7 +134,7 @@ test("schema initialization uses statements on the active transaction", async ()
   );
   const store = await Store.open(undefined, { backend });
   try {
-    assert.equal((await store.database.get("SELECT version FROM cozi_schema_version WHERE id=1")).version, 3);
+    assert.equal((await store.database.get("SELECT version FROM cozi_schema_version WHERE id=1")).version, SCHEMA_VERSION);
     assert.ok((await store.catalog()).products.length > 0);
   } finally {
     store.close();

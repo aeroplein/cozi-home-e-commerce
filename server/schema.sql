@@ -44,11 +44,11 @@ CREATE TABLE IF NOT EXISTS admin_sessions (
   token_hash TEXT PRIMARY KEY, admin_id TEXT NOT NULL REFERENCES admins(id), expires_at INTEGER NOT NULL
 ) STRICT;
 CREATE TABLE IF NOT EXISTS uploads (
-  id TEXT PRIMARY KEY, path TEXT NOT NULL UNIQUE, mime TEXT NOT NULL, size INTEGER NOT NULL,
+  id TEXT PRIMARY KEY, url TEXT NOT NULL UNIQUE, mime TEXT NOT NULL, size INTEGER NOT NULL,
   admin_id TEXT NOT NULL REFERENCES admins(id), created_at TEXT NOT NULL
 ) STRICT;
 CREATE TABLE IF NOT EXISTS orders (
-  id TEXT PRIMARY KEY, access_token_hash TEXT NOT NULL, idempotency_key TEXT NOT NULL UNIQUE,
+  id TEXT PRIMARY KEY, idempotency_key TEXT NOT NULL UNIQUE,
   request_hash TEXT NOT NULL, status TEXT NOT NULL, payment_method TEXT NOT NULL,
   customer_json TEXT NOT NULL, subtotal_kurus INTEGER NOT NULL, shipping_kurus INTEGER NOT NULL,
   total_kurus INTEGER NOT NULL, created_at TEXT NOT NULL, estimated_delivery TEXT NOT NULL
@@ -66,20 +66,20 @@ CREATE TABLE IF NOT EXISTS payment_attempts (
 CREATE INDEX IF NOT EXISTS idx_products_status ON products(status);
 CREATE INDEX IF NOT EXISTS idx_variants_product ON variants(product_id);
 CREATE INDEX IF NOT EXISTS idx_orders_created ON orders(created_at);
-CREATE TABLE IF NOT EXISTS admin_security (
+CREATE TABLE IF NOT EXISTS admin_access (
   admin_id TEXT PRIMARY KEY REFERENCES admins(id), role TEXT NOT NULL DEFAULT 'owner'
     CHECK(role IN ('owner','catalog','fulfillment','viewer')),
   mfa_secret TEXT, last_totp_step INTEGER NOT NULL DEFAULT -1
 ) STRICT;
-CREATE TABLE IF NOT EXISTS session_security (
+CREATE TABLE IF NOT EXISTS session_mfa (
   token_hash TEXT PRIMARY KEY REFERENCES admin_sessions(token_hash) ON DELETE CASCADE,
   verified INTEGER NOT NULL DEFAULT 0, pending_secret TEXT
 ) STRICT;
 CREATE TABLE IF NOT EXISTS guest_sessions (
-  token_hash TEXT PRIMARY KEY, expires_at INTEGER NOT NULL
+  guest_hash TEXT PRIMARY KEY, expires_at INTEGER NOT NULL
 ) STRICT;
 CREATE TABLE IF NOT EXISTS guest_carts (
-  guest_hash TEXT PRIMARY KEY REFERENCES guest_sessions(token_hash) ON DELETE CASCADE,
+  guest_hash TEXT PRIMARY KEY REFERENCES guest_sessions(guest_hash) ON DELETE CASCADE,
   version INTEGER NOT NULL DEFAULT 1 CHECK(version >= 1),
   import_warnings_json TEXT NOT NULL DEFAULT '[]',
   updated_at TEXT NOT NULL
@@ -94,13 +94,13 @@ CREATE TABLE IF NOT EXISTS cart_items (
 CREATE INDEX IF NOT EXISTS idx_cart_items_guest ON cart_items(guest_hash);
 CREATE TABLE IF NOT EXISTS cart_imports (
   idempotency_key TEXT PRIMARY KEY,
-  guest_hash TEXT NOT NULL REFERENCES guest_sessions(token_hash) ON DELETE CASCADE,
+  guest_hash TEXT NOT NULL REFERENCES guest_sessions(guest_hash) ON DELETE CASCADE,
   request_hash TEXT NOT NULL,
   result_json TEXT NOT NULL,
   created_at TEXT NOT NULL
 ) STRICT;
 CREATE TABLE IF NOT EXISTS order_owners (
-  order_id TEXT PRIMARY KEY REFERENCES orders(id), guest_hash TEXT NOT NULL REFERENCES guest_sessions(token_hash)
+  order_id TEXT PRIMARY KEY REFERENCES orders(id), guest_hash TEXT NOT NULL REFERENCES guest_sessions(guest_hash)
 ) STRICT;
 CREATE INDEX IF NOT EXISTS idx_order_owners_guest ON order_owners(guest_hash);
 CREATE TABLE IF NOT EXISTS audit_events (

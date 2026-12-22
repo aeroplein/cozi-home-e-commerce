@@ -677,7 +677,7 @@ export async function createApp({
   const guestHash = async (req) => {
     const token = readCookie(req, "ticket_guest");
     return token
-      ? (await store.activeGuest(hash(token), Date.now()))?.token_hash
+      ? (await store.activeGuest(hash(token), Date.now()))?.guest_hash
       : null;
   };
   app.get("/api/demo-payments/config", (_req, res) =>

@@ -217,7 +217,7 @@ test("commerce API: authenticated product entry, persistence and orders", async 
       );
       assert.ok(
         !store.db
-          .prepare("SELECT mfa_secret FROM admin_security")
+          .prepare("SELECT mfa_secret FROM admin_access")
           .get()
           .mfa_secret.includes(secret),
       );

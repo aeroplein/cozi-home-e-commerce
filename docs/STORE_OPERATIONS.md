@@ -54,7 +54,7 @@ Yeni/düzenlenen kategoriler mağazanın kategori listelerine gelir. Kategori ba
 | Sipariş ve kalemleri | `orders`, `order_items` |
 | Demo ödeme denemeleri | `payment_attempts` |
 | Yönetici ve oturumlar | `admins`, `admin_sessions` |
-| Rol ve şifreli MFA / oturum doğrulaması | `admin_security`, `session_security` |
+| Rol ve şifreli MFA / oturum doğrulaması | `admin_access`, `session_mfa` |
 | Misafir oturumu ve sipariş sahipliği | `guest_sessions`, `order_owners` |
 | Denetim kayıtları | `audit_events` |
 
