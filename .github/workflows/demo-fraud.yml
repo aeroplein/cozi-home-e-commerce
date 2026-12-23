@@ -2,7 +2,8 @@ name: Demo fraud batch
 on:
   pull_request:
     paths:
-      - 'fraud_detection_pipeline/**'
+      - 'fraud_detection_pipeline'
+      - '.gitmodules'
       - 'server/demo-payments*.mjs'
       - 'src/components/DemoCheckout.tsx'
       - 'scripts/verify-demo-checkout.mjs'
@@ -27,6 +28,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+          submodules: true
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
@@ -70,6 +72,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+          submodules: true
       - uses: actions/download-artifact@v8
         with:
           name: demo-fraud-model

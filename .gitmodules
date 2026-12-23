@@ -1,0 +1,3 @@
+[submodule "fraud_detection_pipeline"]
+	path = fraud_detection_pipeline
+	url = https://github.com/aeroplein/cozi-fraud-detection.git
