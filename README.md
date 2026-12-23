@@ -6,6 +6,8 @@ Cozi Home; ürün keşfinden sepet ve demo sipariş akışına, katalog ve stok 
 
 [Demo adresi](https://cozi-home-e-commerce.onrender.com/) · [Özellikler](#özellikler) · [Teknolojiler](#teknolojiler) · [Mimari](#mimari-ve-veri-akışı) · [Kurulum](#yerel-kurulum) · [Test ve kalite](#test-ve-kalite) · [Dokümantasyon](#dokümantasyon)
 
+> **İki parçalı sistem:** Fraud detection tarafı ayrı bir projedir: **[Cozi Fraud Detection](https://github.com/aeroplein/cozi-fraud-detection)** (PySpark). Bu depo onu `fraud_detection_pipeline/` klasöründe git submodule olarak kullanır. İndirirken `git clone --recurse-submodules` kullanın; mevcut bir kopyada `git submodule update --init` çalıştırın.
+
 > **Proje durumu:** Gerçek ödeme, fraud karar servisi, tam müşteri üyeliği, e-posta ve kargo entegrasyonları henüz yoktur. Üretim modunda demo sipariş oluşturma sunucu tarafından `503` ile reddedilir. Gerçek müşteri bilgileri kullanmayın.
 
 ## Demo ve ekran görüntüleri
@@ -81,7 +83,7 @@ Yerel varsayılanda veritabanı `storage/cozi-home.sqlite`, yüklemeler `storage
 **Gereksinim:** Node.js 24.14 veya üzeri ve npm.
 
 ```powershell
-git clone https://github.com/aeroplein/cozi-home-e-commerce.git
+git clone --recurse-submodules https://github.com/aeroplein/cozi-home-e-commerce.git
 cd cozi-home-e-commerce
 npm ci
 npm run dev
@@ -125,7 +127,7 @@ Parolalar Argon2id ile özetlenir; yönetim işlemleri TOTP doğrulaması ve sun
 
 Gerçek yayından önce ödeme sağlayıcısı ve ödeme doğrulaması, hukuki ve operasyonel süreçler, güvenli altyapı, kurtarma ve izleme gibi kritik açıklar tamamlanmalıdır. Üretim yapılandırması HTTPS `PUBLIC_ORIGIN`, ayrı kalıcı `DATA_DIRECTORY`, secret deposundan 32 bayt base64 `MFA_ENCRYPTION_KEY` ve doğrulanmış vekil ayarları gerektirir; ayrıntılar için ilgili belgelere bakın.
 
-`fraud_detection_pipeline/`, sentetik veriyle çalışan bağımsız bir Spark batch deneyidir; mağazaya bağlı canlı bir fraud karar servisi değildir.
+`fraud_detection_pipeline/` ([ayrı depo](https://github.com/aeroplein/cozi-fraud-detection)), sentetik veriyle çalışan bir Spark batch deneyidir; mağazaya bağlı canlı bir fraud karar servisi değildir.
 
 ## Proje yapısı
 
@@ -135,7 +137,7 @@ server/                 Express API, veri katmanı, güvenlik, seed ve testler
 shared/                 İstemci ve sunucunun paylaştığı kod
 docs/                   Mimari, operasyon, güvenlik ve test belgeleri
 scripts/                Test kataloğu ve koşum raporlama araçları
-fraud_detection_pipeline/  Bağımsız sentetik veriyle Spark deneyi
+fraud_detection_pipeline/  Submodule: sentetik veriyle Spark deneyi
 storage/                Yerel çalışma zamanı verisi; Git dışında
 ```
 
