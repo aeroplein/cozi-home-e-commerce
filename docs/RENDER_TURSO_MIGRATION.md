@@ -16,3 +16,11 @@ Yerelde varsayılan SQLite dosyası ve yerel görsellerdir. Render prototipi Tur
 - İlk prototip hedefi için yeni veritabanı ve bucket kullan. Yerelde katalog yazımlarını durdur, yeni yedek al ve aynı aktarım adımlarını uygula. CI, TLS, katalog ve görsel kontrolleri geçtikten sonra Render'daki servis URL'sini paylaş. Geçmiş SQLite yedeği sunucuda veya GitHub'da yayınlanmaz.
 - Geri dönüş provasında bulut veritabanının sağlayıcı yedeğiyle aynı tarihe ait bucket nesnelerinin ayrı hedeflerde geri yüklenebildiğini doğrula. Ayrı MFA anahtarı yedeğini erişimi kısıtlanmış yerde tut. Prova başarısızsa kabul kaydını açık bırak.
 - Bulutta yazılan yeni kayıtlar için önce yazmayı durdur ve farkları uzlaştır. Eski SQLite dosyasını tek başına geri koymak, sonradan oluşan kayıtları korumaz.
+
+## Şema v4: tablo ve kolon adları
+
+Sunucu ilk açılışta şemayı v4'e yükseltir: `admin_security` → `admin_access`, `session_security` → `session_mfa`, `guest_sessions.token_hash` → `guest_hash`, `uploads.path` → `url`; kullanılmayan `orders.access_token_hash` kolonu ve `order_secret` ayarı silinir. Demo veritabanındaki tutar, zaman ve skor kolonları da yeniden adlandırılır.
+
+- Dağıtımdan önce Turso veritabanının (ve demo veritabanının) yedeğini veya kopyasını alın.
+- Eski kod v4 veritabanıyla açılmaz. Geri dönüş için yedeğe dönmek gerekir.
+- Dağıtım sırasında hâlâ çalışan eski sunucu hata verebilir; geçişi kısa bir bakım aralığında yapın.

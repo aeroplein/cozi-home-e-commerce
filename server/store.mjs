@@ -1,6 +1,12 @@
-import { database, sqliteBackend } from "./database.mjs";
+import {
+  database,
+  hasColumn,
+  renameColumn,
+  renameTable,
+  sqliteBackend,
+} from "./database.mjs";
 import { readFileSync } from "node:fs";
-import { randomUUID, randomBytes, createHash, createHmac } from "node:crypto";
+import { randomUUID, createHash } from "node:crypto";
 import {
   ApiError,
   fail,
@@ -13,7 +19,7 @@ import {
 import { shippingForSubtotal } from "../shared/shipping.mjs";
 
 export const hash = (value) => createHash("sha256").update(value).digest("hex");
-export const SCHEMA_VERSION = 3;
+export const SCHEMA_VERSION = 4;
 const now = () => new Date().toISOString();
 const allName = { tr: "Tüm Seçki", en: "All Products", de: "Alle Produkte" };
 
@@ -48,21 +54,11 @@ export class Store {
       await this.migrate();
       this.initializationStage = "setup";
       await this.database.run(
-        "INSERT OR IGNORE INTO admin_security(admin_id) SELECT id FROM admins",
+        "INSERT OR IGNORE INTO admin_access(admin_id) SELECT id FROM admins",
       );
       await this.database.run(
-        "DELETE FROM admin_sessions WHERE token_hash NOT IN (SELECT token_hash FROM session_security)",
+        "DELETE FROM admin_sessions WHERE token_hash NOT IN (SELECT token_hash FROM session_mfa)",
       );
-      const existing = await this.database.get(
-        "SELECT value FROM settings WHERE key=?",
-        "order_secret",
-      );
-      if (!existing)
-        await this.database.run(
-          "INSERT INTO settings VALUES (?,?)",
-          "order_secret",
-          randomBytes(32).toString("hex"),
-        );
       const seeded = await this.database.get(
         "SELECT value FROM settings WHERE key=?",
         "seed_complete",
@@ -90,6 +86,8 @@ export class Store {
         `Unsupported database schema version ${currentVersion}; supported up to ${SCHEMA_VERSION}.`,
       );
     if (currentVersion < SCHEMA_VERSION) {
+      this.initializationStage = "schema_upgrade";
+      await this.upgradeNames();
       this.initializationStage = "schema_file_read";
       const schema = readFileSync(
         new URL("./schema.sql", import.meta.url),
@@ -116,6 +114,21 @@ export class Store {
     }
   }
 
+  // Version 4 renames. Runs before schema.sql so it never creates an empty
+  // table beside the old one; each step is skipped once applied.
+  async upgradeNames() {
+    const db = this.database;
+    await renameTable(db, "admin_security", "admin_access");
+    await renameTable(db, "session_security", "session_mfa");
+    await renameColumn(db, "guest_sessions", "token_hash", "guest_hash");
+    await renameColumn(db, "uploads", "path", "url");
+    if (await hasColumn(db, "orders", "access_token_hash")) {
+      // Guest ownership replaced bearer tokens; nothing reads these anymore.
+      await db.run("ALTER TABLE orders DROP COLUMN access_token_hash");
+      await db.run("DELETE FROM settings WHERE key=?", "order_secret");
+    }
+  }
+
   close() {
     this.database.close();
   }
@@ -134,7 +147,7 @@ export class Store {
 
   async adminSession(tokenHash, nowMs) {
     return await this.database.get(
-      "SELECT admins.id,admins.email,admin_security.role,admin_security.mfa_secret IS NOT NULL AS mfaEnabled,COALESCE(session_security.verified,0) AS mfaVerified FROM admin_sessions JOIN admins ON admins.id=admin_sessions.admin_id JOIN admin_security ON admin_security.admin_id=admins.id LEFT JOIN session_security USING(token_hash) WHERE token_hash=? AND expires_at>?",
+      "SELECT admins.id,admins.email,admin_access.role,admin_access.mfa_secret IS NOT NULL AS mfaEnabled,COALESCE(session_mfa.verified,0) AS mfaVerified FROM admin_sessions JOIN admins ON admins.id=admin_sessions.admin_id JOIN admin_access ON admin_access.admin_id=admins.id LEFT JOIN session_mfa USING(token_hash) WHERE token_hash=? AND expires_at>?",
       tokenHash,
       nowMs,
     );
@@ -158,7 +171,7 @@ export class Store {
 
   async insertSessionSecurity(tokenHash, verified) {
     return await this.database.run(
-      "INSERT INTO session_security(token_hash,verified) VALUES (?,?)",
+      "INSERT INTO session_mfa(token_hash,verified) VALUES (?,?)",
       tokenHash,
       verified,
     );
@@ -176,7 +189,7 @@ export class Store {
 
   async insertAdminSecurity(id) {
     return await this.database.run(
-      "INSERT INTO admin_security(admin_id) VALUES (?)",
+      "INSERT INTO admin_access(admin_id) VALUES (?)",
       id,
     );
   }
@@ -195,7 +208,7 @@ export class Store {
 
   async setPendingMfa(encrypted, tokenHash) {
     return await this.database.run(
-      "UPDATE session_security SET pending_secret=? WHERE token_hash=?",
+      "UPDATE session_mfa SET pending_secret=? WHERE token_hash=?",
       encrypted,
       tokenHash,
     );
@@ -203,21 +216,21 @@ export class Store {
 
   async adminSecurity(adminId) {
     return await this.database.get(
-      "SELECT * FROM admin_security WHERE admin_id=?",
+      "SELECT * FROM admin_access WHERE admin_id=?",
       adminId,
     );
   }
 
   async pendingMfa(tokenHash) {
     return await this.database.get(
-      "SELECT pending_secret FROM session_security WHERE token_hash=?",
+      "SELECT pending_secret FROM session_mfa WHERE token_hash=?",
       tokenHash,
     );
   }
 
   async setAdminMfa(encrypted, step, adminId) {
     return await this.database.run(
-      "UPDATE admin_security SET mfa_secret=?,last_totp_step=? WHERE admin_id=?",
+      "UPDATE admin_access SET mfa_secret=?,last_totp_step=? WHERE admin_id=?",
       encrypted,
       step,
       adminId,
@@ -226,7 +239,7 @@ export class Store {
 
   async deleteUnverifiedSessions(adminId) {
     return await this.database.run(
-      "DELETE FROM admin_sessions WHERE admin_id=? AND token_hash IN (SELECT token_hash FROM session_security WHERE verified=0)",
+      "DELETE FROM admin_sessions WHERE admin_id=? AND token_hash IN (SELECT token_hash FROM session_mfa WHERE verified=0)",
       adminId,
     );
   }
@@ -262,7 +275,7 @@ export class Store {
 
   async activeGuest(tokenHash, nowMs) {
     return await this.database.get(
-      "SELECT token_hash FROM guest_sessions WHERE token_hash=? AND expires_at>?",
+      "SELECT guest_hash FROM guest_sessions WHERE guest_hash=? AND expires_at>?",
       tokenHash,
       nowMs,
     );
@@ -278,7 +291,7 @@ export class Store {
 
   async insertGuestSession(guestHash, expiresAt) {
     return await this.database.run(
-      "INSERT INTO guest_sessions (token_hash, expires_at) VALUES (?, ?)",
+      "INSERT INTO guest_sessions (guest_hash, expires_at) VALUES (?, ?)",
       guestHash,
       expiresAt,
     );
@@ -679,30 +692,17 @@ export class Store {
       translations: dictionary,
     };
   }
-  async orderToken(id) {
-    return createHmac(
-      "sha256",
-      (
-        await this.database.get(
-          "SELECT value FROM settings WHERE key=?",
-          "order_secret",
-        )
-      ).value,
-    )
-      .update(id)
-      .digest("base64url");
-  }
   async pruneExpiredGuestData(nowMs = Date.now()) {
     await this.database.run(
-      "DELETE FROM guest_carts WHERE guest_hash IN (SELECT token_hash FROM guest_sessions WHERE expires_at<=?)",
+      "DELETE FROM guest_carts WHERE guest_hash IN (SELECT guest_hash FROM guest_sessions WHERE expires_at<=?)",
       nowMs,
     );
     await this.database.run(
-      "DELETE FROM cart_imports WHERE guest_hash IN (SELECT token_hash FROM guest_sessions WHERE expires_at<=?)",
+      "DELETE FROM cart_imports WHERE guest_hash IN (SELECT guest_hash FROM guest_sessions WHERE expires_at<=?)",
       nowMs,
     );
     await this.database.run(
-      "DELETE FROM guest_sessions WHERE expires_at<=? AND token_hash NOT IN (SELECT guest_hash FROM order_owners)",
+      "DELETE FROM guest_sessions WHERE expires_at<=? AND guest_hash NOT IN (SELECT guest_hash FROM order_owners)",
       nowMs,
     );
   }
@@ -711,7 +711,7 @@ export class Store {
       const stamp = now();
       await this.pruneExpiredGuestData();
       await this.database.run(
-        "INSERT INTO guest_sessions (token_hash, expires_at) VALUES (?, ?)",
+        "INSERT INTO guest_sessions (guest_hash, expires_at) VALUES (?, ?)",
         tokenHash,
         expiresAt,
       );
@@ -727,7 +727,7 @@ export class Store {
     if (!guestHash) return;
     await this.transaction(async () => {
       await this.database.run(
-        "UPDATE guest_sessions SET expires_at=0 WHERE token_hash=?",
+        "UPDATE guest_sessions SET expires_at=0 WHERE guest_hash=?",
         guestHash,
       );
       await this.database.run(
@@ -753,7 +753,7 @@ export class Store {
     });
     if (!guestHash) return empty(false, 0, []);
     const activeSession = await this.database.get(
-      "SELECT token_hash FROM guest_sessions WHERE token_hash=? AND expires_at>?",
+      "SELECT guest_hash FROM guest_sessions WHERE guest_hash=? AND expires_at>?",
       guestHash,
       Date.now(),
     );
@@ -1519,9 +1519,8 @@ export class Store {
         date = now(),
         delivery = new Date(Date.now() + 3 * 86400000).toISOString();
       await this.database.run(
-        "INSERT INTO orders VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+        "INSERT INTO orders VALUES (?,?,?,?,?,?,?,?,?,?,?)",
         id,
-        hash(await this.orderToken(id)),
         idempotencyKey,
         requestHash,
         "preparing",

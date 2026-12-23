@@ -5,7 +5,9 @@ from datetime import datetime, timezone
 
 from pyspark.ml.linalg import Vectors
 from pyspark.sql import SparkSession
+import pyspark.sql.functions as F
 
+from demo_batch import SCORING_SCHEMA, expand_jobs, scenario_rows
 from evaluator import financial_metrics_at_threshold, optimize_financial_decision_threshold
 from features import add_behavioral_features
 from schema import TRANSACTION_SCHEMA
@@ -23,6 +25,41 @@ class PipelineTests(unittest.TestCase):
     @classmethod
     def tearDownClass(cls):
         cls.spark.stop()
+
+    def test_checkout_comparison_isolates_each_factor(self):
+        jobs = expand_jobs([{"id": "checkout", "scenario": "compare",
+                             "created": 1_800_000_000_000, "amount": 125_000}])
+        rows = [row for job in jobs for row in scenario_rows(job)]
+        raw = self.spark.createDataFrame(rows, SCORING_SCHEMA)
+        targets = add_behavioral_features(raw).where(F.col("transaction_id") == F.col("cardholder_id"))
+        values = {r.transaction_id: r for r in targets.collect()}
+        self.assertEqual(len(values), 6)
+        routine, local, london = [values[f"checkout:{name}"] for name in ("routine", "local", "unusual")]
+        self.assertEqual({r.amount for r in values.values()}, {1250.0})
+        self.assertEqual((routine.time_delta_seconds, routine.tx_count_past_1h), (1200, 1))
+        self.assertEqual((local.time_delta_seconds, local.tx_count_past_1h), (60, 4))
+        self.assertEqual((local.is_3ds_challenge_failed, local.historical_spend_count), (1.0, 6))
+        different = {key for key, value in local.asDict().items() if value != london[key]}
+        self.assertEqual(different, {"transaction_id", "cardholder_id", "pan_token", "merchant_country",
+                                     "terminal_latitude", "terminal_longitude", "haversine_distance_km",
+                                     "implied_speed_kmh"})
+        self.assertEqual(local.implied_speed_kmh, 0)
+        self.assertEqual(london.implied_speed_kmh, 9999)
+        # Check all columns, including derived ones. Different synthetic identifiers
+        # separate window histories but are not model inputs.
+        identifiers = {"transaction_id", "cardholder_id", "pan_token"}
+        for scenario, changed in (
+            ("frictionless", {"three_ds_status", "is_3ds_challenge_failed"}),
+            ("longGap", {"prev_timestamp", "time_delta_seconds"}),
+            ("oneRecent", {"tx_count_past_1h"}),
+        ):
+            with self.subTest(scenario=scenario):
+                variant = values[f"checkout:{scenario}"]
+                self.assertEqual({k for k, v in local.asDict().items() if variant[k] != v},
+                                 identifiers | changed)
+        self.assertEqual(values["checkout:frictionless"].three_ds_status, "frictionless")
+        self.assertEqual(values["checkout:longGap"].time_delta_seconds, 1200)
+        self.assertEqual(values["checkout:oneRecent"].tx_count_past_1h, 1)
 
     def test_past_only_features_and_timestamp_ties(self):
         def row(tx_id, second, amount, longitude):

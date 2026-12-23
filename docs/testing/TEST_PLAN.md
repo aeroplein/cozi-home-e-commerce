@@ -19,7 +19,7 @@ Tasarım teknikleri: sınır değerler (adet 0/1/99/100 ve 5 MiB dosya sınırı
 
 ## Ortam ve veriler
 
-Otomatik testler Node 24.14+ üzerinde SQLite ve Express'i geçici işletim sistemi dizininde, `127.0.0.1` üzerinde rastgele portlarla açar. Mevcut `storage/ticket.sqlite` ve kullanıcının 3000 portundaki mağazası test hedefi değildir. Başlangıç ürünleri fixture'a aktarılır; ad/e-posta/adres/parola/TOTP anahtarları kurgu veya test için rastgele üretilmiştir. Gerçek kart veya müşteri verisi kullanılmaz.
+Otomatik testler Node 24.14+ üzerinde SQLite ve Express'i geçici işletim sistemi dizininde, `127.0.0.1` üzerinde rastgele portlarla açar. Mevcut `storage/cozi-home.sqlite` ve kullanıcının 3000 portundaki mağazası test hedefi değildir. Başlangıç ürünleri fixture'a aktarılır; ad/e-posta/adres/parola/TOTP anahtarları kurgu veya test için rastgele üretilmiştir. Gerçek kart veya müşteri verisi kullanılmaz.
 
 Her fixture ayrı veritabanı/oturum kullanır. Sunucu kapanışı ve veritabanı kapatıldıktan sonra yalnızca izinli geçici dizin öneki doğrulanarak temizlik yapılır. Hata enjeksiyonu yapan SQLite tetikleyicileri yalnızca bu dizinlerde oluşturulur. Üretimde MFA/rol/ödeme korumaları gevşetilmez.
 
@@ -70,4 +70,4 @@ Sürüm çıkışı için ayrıca uygulanabilir manuel P0/P1 case'leri kanıtlı
 
 Manuel yürütmede [EXECUTION_TEMPLATE.md](EXECUTION_TEMPLATE.md), hata için [BUG_REPORT_TEMPLATE.md](BUG_REPORT_TEMPLATE.md) kullanılır. Önce hatayı tekrar üretin, beklenen/gerçek sonucu ayırın, hassas verisiz kanıt ekleyin. Düzeltmeden sonra aynı case'i ve etkilenen komşu akışları yeniden çalıştırın; eski kanıtı silmeden yeni koşumla ilişkilendirin. Rastgele tekrarlarla ilk hatayı gizlemeyin; flaky test ayrı hatadır.
 
-CI, `npm test` sonrasında sonuç dosyalarını başarısızlık halinde de 14 gün saklayacak şekilde yapılandırılmıştır. Uzak workflow bu çalışmada koşturulmadı; dal koruması ve yayın kapısı ayrıca doğrulanmalıdır. Başvuru: [Node test reporter arayüzü](https://nodejs.org/download/release/v24.14.0/docs/api/test.html#custom-reporters), [GitHub artefact yükleme](https://github.com/actions/upload-artifact).
+CI, `npm test` sonuç dosyaları oluştuysa başarısızlık halinde de 14 gün saklayacak şekilde yapılandırılmıştır. Güncel workflow'un uzak koşumu, dal koruması ve yayın kapısı ayrıca doğrulanmalıdır. Başvuru: [Node test reporter arayüzü](https://nodejs.org/download/release/v24.14.0/docs/api/test.html#custom-reporters), [GitHub artefact yükleme](https://github.com/actions/upload-artifact).

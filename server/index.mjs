@@ -5,7 +5,8 @@ import { tmpdir } from "node:os";
 import express from "express";
 import { createApp } from "./app.mjs";
 import { Store } from "./store.mjs";
-import { tursoBackend } from "./database.mjs";
+import { sqliteBackend, tursoBackend } from "./database.mjs";
+import { openDemoPayments } from "./demo-payments.mjs";
 import { supabaseImages } from "./image-storage.mjs";
 
 const production = process.env.NODE_ENV === "production";
@@ -68,6 +69,16 @@ const configuredStore = local
       console.error(JSON.stringify({ event: "database_initialization_failed", stage, code }));
       throw Error("Turso database initialization failed.");
     });
+const demoEnabled = process.env.DEMO_FRAUD_ENABLED === "true";
+const demoUrl = process.env.DEMO_TURSO_DATABASE_URL;
+if (demoEnabled && production && (!demoUrl ||
+    URL.parse(demoUrl)?.host === URL.parse(process.env.TURSO_DATABASE_URL || "")?.host))
+  throw Error("Demo payments require a separate Turso database.");
+const demoPayments = demoEnabled ? await openDemoPayments(
+  production ? await tursoBackend({ url: demoUrl, authToken: process.env.DEMO_TURSO_AUTH_TOKEN })
+    : sqliteBackend(join(dataDirectory, "demo-payments.sqlite")),
+  process.env.DEMO_FRAUD_WORKER_KEY,
+) : undefined;
 const { app, store } = await createApp({
   dataDirectory,
   store: configuredStore,
@@ -79,6 +90,7 @@ const { app, store } = await createApp({
   publicOrigin: process.env.PUBLIC_ORIGIN,
   trustProxy: renderFreeProxy ? 1 : process.env.TRUST_PROXY || false,
   mfaEncryptionKey: process.env.MFA_ENCRYPTION_KEY,
+  demoPayments,
 });
 const server = createServer(app);
 let vite;
@@ -138,6 +150,7 @@ async function shutdown() {
   server.close();
   await vite?.close();
   store.close();
+  demoPayments?.close();
   process.exit(0);
 }
 process.once("SIGINT", shutdown);

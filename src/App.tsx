@@ -38,7 +38,7 @@ import { EditorialFeature } from "./components/EditorialFeature.tsx";
 import { ProductList } from "./components/ProductList.tsx";
 import { ProductDetail } from "./components/ProductDetail.tsx";
 import { CartDrawer } from "./components/CartDrawer.tsx";
-import { CheckoutView } from "./components/CheckoutView.tsx";
+import { DemoCheckout } from "./components/DemoCheckout.tsx";
 import { OrderSuccessView } from "./components/OrderSuccessView.tsx";
 import { SearchModal } from "./components/SearchModal.tsx";
 import { DemoAccountModal } from "./components/DemoAccountModal.tsx";
@@ -697,7 +697,7 @@ export default function App() {
 
         {/* CHECKOUT VIEW */}
         {currentView.type === "checkout" && (
-          <CheckoutView
+          <DemoCheckout
             cartItems={cartItems}
             cartVersion={serverCart.version}
             cartTotals={{

@@ -10,9 +10,13 @@ import {
 } from "node:fs";
 import { resolve, join } from "node:path";
 import { randomUUID } from "node:crypto";
+import {
+  DATABASE_FILENAME,
+  resolveSqliteDatabasePath,
+} from "./database.mjs";
 
 const directory = resolve(process.env.DATA_DIRECTORY || "storage");
-const source = join(directory, "ticket.sqlite");
+const source = resolveSqliteDatabasePath(directory);
 if (!existsSync(source))
   throw Error("Veritabanı bulunamadı. Önce sunucuyu başlatın.");
 const target = join(
@@ -25,7 +29,7 @@ const target = join(
 mkdirSync(target, { recursive: true, mode: 0o700 });
 const db = new DatabaseSync(source, { readOnly: true });
 try {
-  await backup(db, join(target, "ticket.sqlite"));
+  await backup(db, join(target, DATABASE_FILENAME));
 } finally {
   db.close();
 }
@@ -51,7 +55,7 @@ writeFileSync(
     {
       completed: true,
       createdAt: new Date().toISOString(),
-      database: "ticket.sqlite",
+      database: DATABASE_FILENAME,
       imageCount,
     },
     null,

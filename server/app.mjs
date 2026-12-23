@@ -11,6 +11,7 @@ import {
 } from "node:fs";
 import { join } from "node:path";
 import { Store, hash } from "./store.mjs";
+import { resolveSqliteDatabasePath } from "./database.mjs";
 import { imageContentMime, imageMime, localImages } from "./image-storage.mjs";
 import { ApiError, fail, imageUrl, languages, text } from "./validation.mjs";
 import {
@@ -40,8 +41,9 @@ export async function createApp({
   publicOrigin = allowedOrigins[0],
   trustProxy = false,
   mfaEncryptionKey,
+  demoPayments,
 } = {}) {
-  store ??= await Store.open(join(dataDirectory, "ticket.sqlite"));
+  store ??= await Store.open(resolveSqliteDatabasePath(dataDirectory));
   secureCookies = production || secureCookies;
   const app = express();
   app.disable("x-powered-by");
@@ -675,9 +677,13 @@ export async function createApp({
   const guestHash = async (req) => {
     const token = readCookie(req, "ticket_guest");
     return token
-      ? (await store.activeGuest(hash(token), Date.now()))?.token_hash
+      ? (await store.activeGuest(hash(token), Date.now()))?.guest_hash
       : null;
   };
+  app.get("/api/demo-payments/config", (_req, res) =>
+    res.json({ enabled: Boolean(demoPayments), localCheckout: !production }),
+  );
+  demoPayments?.install(app, { store, guestHash, rateLimit, asyncRoute });
   app.post(
     "/api/guest/session",
     rateLimit(30, 60 * 1000),

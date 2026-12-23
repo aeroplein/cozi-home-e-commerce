@@ -20,7 +20,7 @@ export const customer = {
 };
 export async function fixture(t, options = {}) {
   const directory = mkdtempSync(join(tmpdir(), "ticket-security-"));
-  const store = (await Store.open(join(directory, "ticket.sqlite")));
+  const store = (await Store.open(join(directory, "cozi-home.sqlite")));
   const { app } = (await createApp({
     dataDirectory: directory,
     store,

@@ -10,7 +10,10 @@ import {
   localImages,
   supabaseImages,
 } from "./image-storage.mjs";
-import { libsqlBackend } from "./database.mjs";
+import {
+  SUPPORTED_BACKUP_DATABASES,
+  libsqlBackend,
+} from "./database.mjs";
 import { Store } from "./store.mjs";
 
 // Export only catalog tables. In particular, stock movement references may
@@ -34,7 +37,10 @@ export async function readCatalogBackup(directory) {
   const manifest = JSON.parse(
     await readFile(join(directory, "manifest.json"), "utf8"),
   );
-  if (manifest.completed !== true || manifest.database !== "ticket.sqlite")
+  if (
+    manifest.completed !== true ||
+    !SUPPORTED_BACKUP_DATABASES.includes(manifest.database)
+  )
     throw Error("Expected a completed SQLite backup.");
   const db = new DatabaseSync(join(directory, manifest.database), {
     readOnly: true,

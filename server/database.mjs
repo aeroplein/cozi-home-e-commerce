@@ -1,7 +1,40 @@
 import { AsyncLocalStorage } from "node:async_hooks";
-import { mkdirSync } from "node:fs";
-import { dirname } from "node:path";
+import { randomUUID } from "node:crypto";
+import { existsSync, linkSync, mkdirSync, rmSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
+
+export const DATABASE_FILENAME = "cozi-home.sqlite";
+export const LEGACY_DATABASE_FILENAME = "ticket.sqlite";
+export const SUPPORTED_BACKUP_DATABASES = [
+  DATABASE_FILENAME,
+  LEGACY_DATABASE_FILENAME,
+];
+
+export function resolveSqliteDatabasePath(dataDirectory) {
+  const target = join(dataDirectory, DATABASE_FILENAME);
+  const legacy = join(dataDirectory, LEGACY_DATABASE_FILENAME);
+  if (existsSync(target) || !existsSync(legacy)) return target;
+  // VACUUM INTO snapshots every commit, including WAL frames that a checkpoint
+  // cannot flush while another process reads. Publish only a complete file.
+  const partial = `${target}.${randomUUID()}.partial`;
+  try {
+    const db = new DatabaseSync(legacy);
+    try {
+      db.exec("PRAGMA busy_timeout=5000;");
+      db.prepare("VACUUM INTO ?").run(partial);
+    } finally {
+      db.close();
+    }
+    // Unlike rename, link never replaces a database published by another process.
+    linkSync(partial, target);
+  } catch (error) {
+    if (error.code !== "EEXIST") throw error;
+  } finally {
+    rmSync(partial, { force: true });
+  }
+  return target;
+}
 
 function serialQueue() {
   let tail = Promise.resolve();
@@ -102,6 +135,30 @@ export function libsqlBackend(client) {
       }),
     close: () => client.close(),
   };
+}
+
+export async function hasColumn(db, table, column) {
+  return Boolean(
+    await db.get(
+      "SELECT 1 AS found FROM pragma_table_info(?) WHERE name=?",
+      table,
+      column,
+    ),
+  );
+}
+
+// Table and column names below are fixed literals from the caller, never input.
+export async function renameColumn(db, table, from, to) {
+  if (await hasColumn(db, table, from))
+    await db.run(`ALTER TABLE ${table} RENAME COLUMN ${from} TO ${to}`);
+}
+
+export async function renameTable(db, from, to) {
+  const exists = await db.get(
+    "SELECT 1 AS found FROM sqlite_master WHERE type='table' AND name=?",
+    from,
+  );
+  if (exists) await db.run(`ALTER TABLE ${from} RENAME TO ${to}`);
 }
 
 export function database(backend) {

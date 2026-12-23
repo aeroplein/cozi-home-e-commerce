@@ -383,7 +383,7 @@ test("cart isolation, CSRF rejection, atomic logout with concurrent request and 
   // Expired session cleanup preserves order-owning sessions while purging their carts
   const expiredHash = hash("expired-without-orders");
   store.db
-    .prepare("INSERT INTO guest_sessions (token_hash, expires_at) VALUES (?, 1)")
+    .prepare("INSERT INTO guest_sessions (guest_hash, expires_at) VALUES (?, 1)")
     .run(expiredHash);
   store.db
     .prepare(
@@ -394,7 +394,7 @@ test("cart isolation, CSRF rejection, atomic logout with concurrent request and 
   await bob.call("/api/guest/session", "POST", {});
   assert.equal(
     store.db
-      .prepare("SELECT token_hash FROM guest_sessions WHERE token_hash=?")
+      .prepare("SELECT guest_hash FROM guest_sessions WHERE guest_hash=?")
       .get(expiredHash),
     undefined,
   );
@@ -407,7 +407,7 @@ test("cart isolation, CSRF rejection, atomic logout with concurrent request and 
   // Alice's order-owning session row remains for FK integrity with order_owners
   assert.ok(
     store.db
-      .prepare("SELECT token_hash FROM guest_sessions WHERE token_hash=?")
+      .prepare("SELECT guest_hash FROM guest_sessions WHERE guest_hash=?")
       .get(hash(oldCookie)),
   );
 });
@@ -416,7 +416,7 @@ test("schema migration v2 -> v3, v3 reopen, future version rejection, and backup
   const dir = mkdtempSync(join(tmpdir(), "ticket-migration-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
 
-  const dbPath = join(dir, "ticket.sqlite");
+  const dbPath = join(dir, "cozi-home.sqlite");
   // Create a v2-like database first
   const initial = (await Store.open(dbPath));
   const product = (await initial.products()).find((p) => p.variants[0].stockQuantity > 0);
@@ -455,19 +455,19 @@ test("schema migration v2 -> v3, v3 reopen, future version rejection, and backup
     join(backupDir, "uploads", `${randomUUID()}.png`),
     Buffer.from("png"),
   );
-  await backup(reopened.db, join(backupDir, "ticket.sqlite"));
+  await backup(reopened.db, join(backupDir, "cozi-home.sqlite"));
   writeFileSync(
     join(backupDir, "manifest.json"),
     JSON.stringify({
       completed: true,
-      database: "ticket.sqlite",
+      database: "cozi-home.sqlite",
       imageCount: 1,
     }),
   );
   reopened.close();
 
   restoreBackup(backupDir, restoredDir);
-  const restored = (await Store.open(join(restoredDir, "ticket.sqlite"), { seed: false }));
+  const restored = (await Store.open(join(restoredDir, "cozi-home.sqlite"), { seed: false }));
   assert.equal((await restored.cart(sessionHash)).items.length, 1);
   restored.close();
 

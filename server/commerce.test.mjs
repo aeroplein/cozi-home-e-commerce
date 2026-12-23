@@ -109,7 +109,7 @@ function cleanup(directory) {
 
 test("commerce API: authenticated product entry, persistence and orders", async (t) => {
   const directory = mkdtempSync(join(tmpdir(), "ticket-test-"));
-  const filename = join(directory, "ticket.sqlite");
+  const filename = join(directory, "cozi-home.sqlite");
   const store = (await Store.open(filename));
   const { app } = (await createApp({
     dataDirectory: directory,
@@ -162,7 +162,7 @@ test("commerce API: authenticated product entry, persistence and orders", async 
         (await fetch(base + "/storage/admin-setup-token.txt")).status,
         404,
       );
-      assert.equal((await fetch(base + "/storage/ticket.sqlite")).status, 404);
+      assert.equal((await fetch(base + "/storage/cozi-home.sqlite")).status, 404);
       assert.equal((await api("/api/admin/products")).response.status, 401);
       assert.equal(
         (await api("/api/admin/products", "POST", newProduct())).response
@@ -217,7 +217,7 @@ test("commerce API: authenticated product entry, persistence and orders", async 
       );
       assert.ok(
         !store.db
-          .prepare("SELECT mfa_secret FROM admin_security")
+          .prepare("SELECT mfa_secret FROM admin_access")
           .get()
           .mfa_secret.includes(secret),
       );
@@ -645,7 +645,7 @@ test("stock cannot be oversold and partial multi-item orders roll back", async (
 test("backup preserves the database and uploaded image files", async () => {
   const directory = mkdtempSync(join(tmpdir(), "ticket-test-backup-"));
   try {
-    const store = (await Store.open(join(directory, "ticket.sqlite")));
+    const store = (await Store.open(join(directory, "cozi-home.sqlite")));
     const product = (await store
       .products())
       .find((p) => p.variants[0].stockQuantity > 0);
@@ -705,7 +705,7 @@ test("backup preserves the database and uploaded image files", async () => {
       readFileSync(join(restoredDirectory, "uploads", filename)),
       image,
     );
-    const restored = (await Store.open(join(restoredDirectory, "ticket.sqlite")));
+    const restored = (await Store.open(join(restoredDirectory, "cozi-home.sqlite")));
     try {
       assert.equal((await restored.products()).length, seed.products.length);
       assert.deepEqual((await restored.order(receipt.orderId)), receipt);

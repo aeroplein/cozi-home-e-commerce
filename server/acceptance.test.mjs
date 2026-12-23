@@ -26,7 +26,7 @@ const count = (store, table) => {
       "audit_events",
       "uploads",
       "admins",
-      "admin_security",
+      "admin_access",
     ].includes(table),
   );
   return store.db.prepare(`SELECT count(*) n FROM ${table}`).get().n;
@@ -312,7 +312,7 @@ test("TC-AUTH-010 simultaneous bootstrap requests create exactly one administrat
     "ALREADY_CONFIGURED",
   );
   assert.equal(count(store, "admins"), 1);
-  assert.equal(count(store, "admin_security"), 1);
+  assert.equal(count(store, "admin_access"), 1);
   assert.equal(
     store.db
       .prepare("SELECT count(*) n FROM audit_events WHERE action='admin.setup'")
@@ -383,7 +383,7 @@ test("TC-AUTH-012 two simultaneous MFA challenges cannot accept the same code tw
   assert.deepEqual(results.map((r) => r.response.status).sort(), [200, 401]);
   assert.equal(
     store.db
-      .prepare("SELECT count(*) n FROM session_security WHERE verified=1")
+      .prepare("SELECT count(*) n FROM session_mfa WHERE verified=1")
       .get().n,
     1,
   );
@@ -501,12 +501,12 @@ test("TC-OPS-010 incomplete or corrupted backups cannot create a restore target"
   const source = join(directory, "backup"),
     target = join(directory, "restore-target");
   mkdirSync(join(source, "uploads"), { recursive: true });
-  const filename = join(source, "ticket.sqlite");
+  const filename = join(source, "cozi-home.sqlite");
   await backup(store.db, filename);
   const manifest = join(source, "manifest.json");
   for (const data of [
-    { completed: false, database: "ticket.sqlite", imageCount: 0 },
-    { completed: true, database: "ticket.sqlite", imageCount: 1 },
+    { completed: false, database: "cozi-home.sqlite", imageCount: 0 },
+    { completed: true, database: "cozi-home.sqlite", imageCount: 1 },
   ]) {
     writeFileSync(manifest, JSON.stringify(data));
     assert.throws(() => restoreBackup(source, target));
@@ -516,7 +516,7 @@ test("TC-OPS-010 incomplete or corrupted backups cannot create a restore target"
     manifest,
     JSON.stringify({
       completed: true,
-      database: "ticket.sqlite",
+      database: "cozi-home.sqlite",
       imageCount: 0,
     }),
   );
