@@ -10,6 +10,7 @@ import {
   unlinkSync,
 } from "node:fs";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { Store, hash } from "./store.mjs";
 import { resolveSqliteDatabasePath } from "./database.mjs";
 import { imageContentMime, imageMime, localImages } from "./image-storage.mjs";
@@ -136,14 +137,47 @@ export async function createApp({
         : []),
     ];
   }
+  // Seed photos are multi-megabyte PNGs; send the packaged WebP copy instead.
+  app.get("/uploads/:filename", (req, res, next) => {
+    const { filename } = req.params;
+    if (!/^[a-f0-9-]{36}\.png$/.test(filename)) return next();
+    const webp = new URL(filename.replace(/png$/, "webp"), seedAssets);
+    if (!existsSync(webp)) return next();
+    res.vary("Accept");
+    if (!req.get("accept")?.includes("image/webp")) return next();
+    res.sendFile(fileURLToPath(webp), {
+      cacheControl: false,
+      headers: {
+        "Content-Type": "image/webp",
+        "Cache-Control": "public, max-age=31536000, immutable",
+      },
+    });
+  });
   if (imageStorage) {
+    const packaged = localImages(fileURLToPath(seedAssets));
     app.get(
       "/uploads/:filename",
       asyncRoute(async (req, res) => {
         const mime = imageMime(req.params.filename);
-        const bytes = mime && (await images.get(req.params.filename));
+        let bytes = null;
+        let maxAge = 86400;
+        if (mime)
+          try {
+            bytes = await images.get(req.params.filename);
+          } catch (error) {
+            // Seed photos ship with the app, so an outage need not blank them.
+            bytes = await packaged.get(req.params.filename);
+            if (!bytes) throw error;
+            console.error(
+              JSON.stringify({
+                event: "image_storage_fallback",
+                requestId: req.requestId,
+              }),
+            );
+            maxAge = 300;
+          }
         if (!bytes) return res.sendStatus(404);
-        res.set("Cache-Control", "public, max-age=86400");
+        res.set("Cache-Control", `public, max-age=${maxAge}`);
         res.type(mime).send(bytes);
       }),
     );

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve, sep } from "node:path";
 import test from "node:test";
@@ -9,7 +9,7 @@ import { readCatalogBackup, transferCatalog } from "./catalog-transfer.mjs";
 import { libsqlBackend } from "./database.mjs";
 import { localImages, supabaseImages } from "./image-storage.mjs";
 import { hash, SCHEMA_VERSION, Store } from "./store.mjs";
-import { orderBodyFromCart } from "./test-support.mjs";
+import { fixture, orderBodyFromCart } from "./test-support.mjs";
 
 test("Supabase missing objects are distinguished from other 400 errors", async () => {
   const image = (body) => supabaseImages({
@@ -183,4 +183,50 @@ test("catalog backup import preserves referenced photos, excludes accounts and r
     }),
     /empty/,
   );
+});
+
+test("packaged photos are still served while image storage is down", async (t) => {
+  const down = () => {
+    throw Error("Catalog image storage is unavailable.");
+  };
+  const { base } = await fixture(t, {
+    imageStorage: { get: down, put: down, remove: down },
+  });
+  const name = "55709133-1082-4905-b6e0-826e09d57215.png";
+  const packaged = await fetch(`${base}/uploads/${name}`);
+  assert.equal(packaged.status, 200);
+  assert.equal(packaged.headers.get("content-type"), "image/png");
+  assert.equal(packaged.headers.get("cache-control"), "public, max-age=300");
+  assert.deepEqual(
+    Buffer.from(await packaged.arrayBuffer()),
+    await readFile(new URL(`./seed/assets/${name}`, import.meta.url)),
+  );
+  // A photo that only exists in storage must stay an error, not a false 404.
+  const uploaded = await fetch(`${base}/uploads/${randomUUID()}.png`);
+  assert.equal(uploaded.status, 500);
+});
+
+test("packaged photos are sent as small WebP files to browsers that accept it", async (t) => {
+  let reads = 0;
+  const get = async () => {
+    reads++;
+    return null;
+  };
+  const { base } = await fixture(t, {
+    imageStorage: { get, put: get, remove: get },
+  });
+  const url = `${base}/uploads/55709133-1082-4905-b6e0-826e09d57215.png`;
+  const webp = await fetch(url, { headers: { accept: "image/webp,*/*" } });
+  assert.equal(webp.status, 200);
+  assert.equal(webp.headers.get("content-type"), "image/webp");
+  assert.equal(webp.headers.get("vary"), "Accept");
+  assert.equal(
+    webp.headers.get("cache-control"),
+    "public, max-age=31536000, immutable",
+  );
+  assert.ok((await webp.arrayBuffer()).byteLength < 400 * 1024);
+  assert.equal(reads, 0, "packaged photos need no storage round trip");
+  // Clients without WebP support still get the stored original.
+  assert.equal((await fetch(url, { headers: { accept: "image/png" } })).status, 404);
+  assert.equal(reads, 1);
 });
