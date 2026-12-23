@@ -138,20 +138,22 @@ export async function createApp({
     ];
   }
   // Seed photos are multi-megabyte PNGs; send the packaged WebP copy instead.
+  // The copies are small, so read them once instead of on every request.
+  const webpPhotos = new Map(
+    readdirSync(seedAssets)
+      .filter((name) => name.endsWith(".webp"))
+      .map((name) => [name, readFileSync(new URL(name, seedAssets))]),
+  );
   app.get("/uploads/:filename", (req, res, next) => {
     const { filename } = req.params;
-    if (!/^[a-f0-9-]{36}\.png$/.test(filename)) return next();
-    const webp = new URL(filename.replace(/png$/, "webp"), seedAssets);
-    if (!existsSync(webp)) return next();
+    const webp =
+      filename.endsWith(".png") &&
+      webpPhotos.get(filename.replace(/png$/, "webp"));
+    if (!webp) return next();
     res.vary("Accept");
     if (!req.get("accept")?.includes("image/webp")) return next();
-    res.sendFile(fileURLToPath(webp), {
-      cacheControl: false,
-      headers: {
-        "Content-Type": "image/webp",
-        "Cache-Control": "public, max-age=31536000, immutable",
-      },
-    });
+    res.set("Cache-Control", "public, max-age=31536000, immutable");
+    res.type("image/webp").send(webp);
   });
   if (imageStorage) {
     const packaged = localImages(fileURLToPath(seedAssets));
