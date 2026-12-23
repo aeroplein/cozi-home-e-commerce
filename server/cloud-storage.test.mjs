@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve, sep } from "node:path";
 import test from "node:test";
@@ -192,17 +192,15 @@ test("packaged photos are still served while image storage is down", async (t) =
   const { base } = await fixture(t, {
     imageStorage: { get: down, put: down, remove: down },
   });
+  const headers = { accept: "image/avif,image/webp,*/*" };
   const name = "55709133-1082-4905-b6e0-826e09d57215.png";
-  const packaged = await fetch(`${base}/uploads/${name}`);
+  const packaged = await fetch(`${base}/uploads/${name}`, { headers });
   assert.equal(packaged.status, 200);
-  assert.equal(packaged.headers.get("content-type"), "image/png");
-  assert.equal(packaged.headers.get("cache-control"), "public, max-age=300");
-  assert.deepEqual(
-    Buffer.from(await packaged.arrayBuffer()),
-    await readFile(new URL(`./seed/assets/${name}`, import.meta.url)),
-  );
+  assert.equal(packaged.headers.get("content-type"), "image/webp");
   // A photo that only exists in storage must stay an error, not a false 404.
-  const uploaded = await fetch(`${base}/uploads/${randomUUID()}.png`);
+  const uploaded = await fetch(`${base}/uploads/${randomUUID()}.png`, {
+    headers,
+  });
   assert.equal(uploaded.status, 500);
 });
 

@@ -10,7 +10,6 @@ import {
   unlinkSync,
 } from "node:fs";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
 import { Store, hash } from "./store.mjs";
 import { resolveSqliteDatabasePath } from "./database.mjs";
 import { imageContentMime, imageMime, localImages } from "./image-storage.mjs";
@@ -156,30 +155,13 @@ export async function createApp({
     res.type("image/webp").send(webp);
   });
   if (imageStorage) {
-    const packaged = localImages(fileURLToPath(seedAssets));
     app.get(
       "/uploads/:filename",
       asyncRoute(async (req, res) => {
         const mime = imageMime(req.params.filename);
-        let bytes = null;
-        let maxAge = 86400;
-        if (mime)
-          try {
-            bytes = await images.get(req.params.filename);
-          } catch (error) {
-            // Seed photos ship with the app, so an outage need not blank them.
-            bytes = await packaged.get(req.params.filename);
-            if (!bytes) throw error;
-            console.error(
-              JSON.stringify({
-                event: "image_storage_fallback",
-                requestId: req.requestId,
-              }),
-            );
-            maxAge = 300;
-          }
+        const bytes = mime && (await images.get(req.params.filename));
         if (!bytes) return res.sendStatus(404);
-        res.set("Cache-Control", `public, max-age=${maxAge}`);
+        res.set("Cache-Control", "public, max-age=86400");
         res.type(mime).send(bytes);
       }),
     );
