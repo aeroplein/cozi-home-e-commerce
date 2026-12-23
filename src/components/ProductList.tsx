@@ -23,6 +23,11 @@ interface ProductListProps {
   products: Product[];
   initialCategory?: CategorySlug;
   initialSearchQuery?: string;
+  onAddressChange: (
+    category: CategorySlug,
+    searchQuery: string,
+    replace: boolean,
+  ) => void;
   onSelectProduct: (product: Product) => void;
   onQuickAdd: (product: Product, colorName: string) => void;
 }
@@ -33,6 +38,7 @@ export const ProductList: React.FC<ProductListProps> = ({
   products,
   initialCategory = "all",
   initialSearchQuery = "",
+  onAddressChange,
   onSelectProduct,
   onQuickAdd,
 }) => {
@@ -120,7 +126,18 @@ export const ProductList: React.FC<ProductListProps> = ({
     onlyInStock ||
     onlyCurated;
 
+  // Category and search are part of the page address; typing replaces the entry.
+  const selectCategory = (category: CategorySlug) => {
+    setSelectedCategory(category);
+    onAddressChange(category, searchQuery, false);
+  };
+  const changeSearch = (query: string) => {
+    setSearchQuery(query);
+    onAddressChange(selectedCategory, query, true);
+  };
+
   const resetAllFilters = () => {
+    onAddressChange("all", "", true);
     setSelectedCategory("all");
     setSearchQuery("");
     setPriceRange("all");
@@ -140,13 +157,13 @@ export const ProductList: React.FC<ProductListProps> = ({
             <div>
               <span className="text-[11px] uppercase tracking-[0.2em] font-semibold text-[#762F40] block mb-1">
                 {" "}
-                {t("Katalog & Seçkiler")}{" "}
+                {t("Katalog")}{" "}
               </span>
               <h1 className="font-serif text-3xl sm:text-4xl text-[#302722]">
-                {t(activeCategoryObj?.name || t("Tüm Seçki"))}
+                {t(activeCategoryObj?.name || t("Tüm Ürünler"))}
               </h1>
             </div>
-            <span className="text-xs font-mono text-[#302722]/60">
+            <span className="text-xs font-mono text-[#302722]/75">
               {filteredProducts.length} {t("parça listeleniyor")}{" "}
             </span>
           </div>
@@ -166,8 +183,8 @@ export const ProductList: React.FC<ProductListProps> = ({
             {CATEGORIES.map((cat) => (
               <button
                 key={cat.slug}
-                onClick={() => setSelectedCategory(cat.slug)}
-                className={`px-3.5 py-2 text-xs font-medium tracking-wide rounded-xs whitespace-nowrap shrink-0 transition-colors cursor-pointer border ${
+                onClick={() => selectCategory(cat.slug)}
+                className={`min-h-11 px-3.5 py-2 text-xs font-medium tracking-wide rounded-xs whitespace-nowrap shrink-0 transition-colors cursor-pointer border ${
                   selectedCategory === cat.slug
                     ? "bg-[#302722] text-[#F6F2EB] border-[#302722]"
                     : "bg-[#F6F2EB] text-[#302722]/80 border-[#302722]/15 hover:border-[#302722]/40"
@@ -182,18 +199,18 @@ export const ProductList: React.FC<ProductListProps> = ({
           <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
             {/* Inline Search Bar */}
             <div className="relative flex-1 min-w-[200px] sm:max-w-xs">
-              <Search className="w-4 h-4 text-[#302722]/40 absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search className="w-4 h-4 text-[#302722]/75 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="search"
                 value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder={t("Bu seçkide ara...")}
+                onChange={(e) => changeSearch(e.target.value)}
+                placeholder={t("Ürünlerde ara...")}
                 className="w-full bg-[#ECE6DD]/60 border border-[#302722]/15 rounded-xs pl-9 pr-8 py-2 text-xs text-[#302722] placeholder-[#302722]/40 focus:outline-hidden focus:border-[#762F40]"
               />
               {searchQuery && (
                 <button
-                  onClick={() => setSearchQuery("")}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 text-[#302722]/40 hover:text-[#302722]"
+                  onClick={() => changeSearch("")}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 text-[#302722]/75 hover:text-[#302722]"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
@@ -236,7 +253,7 @@ export const ProductList: React.FC<ProductListProps> = ({
                 }`}
               >
                 {" "}
-                {t("Özel Seçki")}{" "}
+                {t("Editörün Önerileri")}{" "}
               </button>
             </div>
 
@@ -255,7 +272,7 @@ export const ProductList: React.FC<ProductListProps> = ({
 
               {/* Sort Dropdown */}
               <div className="flex items-center gap-1.5 bg-[#ECE6DD]/60 border border-[#302722]/15 rounded-xs px-2.5 py-1.5">
-                <ArrowUpDown className="w-3.5 h-3.5 text-[#302722]/50" />
+                <ArrowUpDown className="w-3.5 h-3.5 text-[#302722]/75" />
                 <select
                   value={sortBy}
                   onChange={(e) => setSortBy(e.target.value as SortOption)}
@@ -263,7 +280,7 @@ export const ProductList: React.FC<ProductListProps> = ({
                   aria-label={t("Ürünleri Sırala")}
                 >
                   <option value="featured">
-                    {t("Öne Çıkanlar (Kürasyon)")}
+                    {t("Öne Çıkanlar")}
                   </option>
                   <option value="newest">{t("En Yeniler")}</option>
                   <option value="price_asc">
@@ -280,7 +297,7 @@ export const ProductList: React.FC<ProductListProps> = ({
           {/* Active Filter Indicators Bar */}
           {hasActiveFilters && (
             <div className="flex flex-wrap items-center gap-2 pt-2 text-xs">
-              <span className="text-[#302722]/60 font-medium">
+              <span className="text-[#302722]/75 font-medium">
                 {t("Aktif Filtreler:")}
               </span>
 
@@ -288,7 +305,7 @@ export const ProductList: React.FC<ProductListProps> = ({
                 <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-[#ECE6DD] border border-[#302722]/15 rounded-xs text-[#302722]">
                   <span>{t(activeCategoryObj?.name)}</span>
                   <button
-                    onClick={() => setSelectedCategory("all")}
+                    onClick={() => selectCategory("all")}
                     aria-label={t("Kategoriyi kaldır")}
                   >
                     <X className="w-3 h-3 hover:text-[#762F40]" />
@@ -303,7 +320,7 @@ export const ProductList: React.FC<ProductListProps> = ({
                     {searchQuery}"
                   </span>
                   <button
-                    onClick={() => setSearchQuery("")}
+                    onClick={() => changeSearch("")}
                     aria-label={t("Aramayı kaldır")}
                   >
                     <X className="w-3 h-3 hover:text-[#762F40]" />
@@ -342,10 +359,10 @@ export const ProductList: React.FC<ProductListProps> = ({
 
               {onlyCurated && (
                 <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-[#ECE6DD] border border-[#302722]/15 rounded-xs text-[#302722]">
-                  <span>{t("Özel Seçki")}</span>
+                  <span>{t("Editörün Önerileri")}</span>
                   <button
                     onClick={() => setOnlyCurated(false)}
-                    aria-label={t("Seçki filtresini kaldır")}
+                    aria-label={t("Öneri filtresini kaldır")}
                   >
                     <X className="w-3 h-3 hover:text-[#762F40]" />
                   </button>
@@ -471,7 +488,7 @@ export const ProductList: React.FC<ProductListProps> = ({
                       onChange={(e) => setOnlyCurated(e.target.checked)}
                       className="rounded-xs text-[#762F40] focus:ring-[#762F40]"
                     />
-                    <span>{t("Cozi Home Özel Seçkisi")}</span>
+                    <span>{t("Editörün Önerileri")}</span>
                   </label>
                 </div>
               </div>
@@ -490,7 +507,7 @@ export const ProductList: React.FC<ProductListProps> = ({
               {hasActiveFilters && (
                 <button
                   onClick={resetAllFilters}
-                  className="w-full py-2 text-xs text-[#302722]/60 hover:text-[#302722] underline"
+                  className="w-full py-2 text-xs text-[#302722]/75 hover:text-[#302722] underline"
                 >
                   {" "}
                   {t("Filtreleri Sıfırla")}{" "}

@@ -29,6 +29,11 @@ const ImageContent: React.FC<ImageWithFallbackProps> = ({
   const { t } = useI18n();
   const [hasError, setHasError] = useState(false);
   const [isLoaded, setIsLoaded] = useState(false);
+  const source = typeof src === "string" ? src : "";
+  // The server answers ?w=640 with a small copy when it has one.
+  const srcSet = /^\/uploads\/[a-f0-9-]{36}\.png$/.test(source)
+    ? `${source}?w=640 640w, ${source} 1254w`
+    : undefined;
 
   return (
     <div
@@ -36,6 +41,10 @@ const ImageContent: React.FC<ImageWithFallbackProps> = ({
     >
       {!hasError && src ? (
         <img
+          loading="lazy"
+          decoding="async"
+          sizes="(min-width: 1024px) 25vw, 50vw"
+          srcSet={srcSet}
           src={src}
           alt={t(alt)}
           referrerPolicy="no-referrer"
@@ -62,19 +71,19 @@ const ImageContent: React.FC<ImageWithFallbackProps> = ({
           <div className="w-12 h-8 rounded-sm border border-[#302722]/20 flex items-center justify-center relative mb-3 bg-[#F6F2EB]">
             <span className="w-1.5 h-1.5 rounded-full bg-[#ECE6DD] absolute -left-1" />
             <span className="w-1.5 h-1.5 rounded-full bg-[#ECE6DD] absolute -right-1" />
-            <span className="text-[10px] tracking-widest font-mono text-[#302722]/60 uppercase">
+            <span className="text-[11px] tracking-widest font-mono text-[#302722]/75 uppercase">
               CH
             </span>
           </div>
 
           {categoryLabel && (
-            <span className="text-[11px] tracking-wider uppercase text-[#302722]/60 font-medium mb-1">
+            <span className="text-[11px] tracking-wider uppercase text-[#302722]/75 font-medium mb-1">
               {t(categoryLabel)}
             </span>
           )}
 
           <span className="font-serif text-sm text-[#302722]/80 line-clamp-1 italic px-2">
-            {t(fallbackTitle || alt || t("Cozi Home Seçkisi"))}
+            {t(fallbackTitle || alt || "Cozi Home")}
           </span>
         </div>
       )}

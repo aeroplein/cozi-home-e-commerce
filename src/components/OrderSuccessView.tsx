@@ -84,10 +84,10 @@ export const OrderSuccessView: React.FC<OrderSuccessViewProps> = ({
                 <TicketSymbol size="md" />
                 <span className="text-xs uppercase tracking-[0.25em] font-mono font-semibold">
                   {" "}
-                  {t("Cozi Home SİPARİŞ BİLGİLERİ")}{" "}
+                  <span lang="en">Cozi Home</span> {t("SİPARİŞ FİŞİ")}{" "}
                 </span>
               </div>
-              <span className="text-[11px] font-mono text-[#F6F2EB]/60">
+              <span className="text-[11px] font-mono text-[#F6F2EB]/70">
                 {formatOrderDate(order.date)}
               </span>
             </div>
@@ -95,7 +95,7 @@ export const OrderSuccessView: React.FC<OrderSuccessViewProps> = ({
             {/* Reference Number in Large Display Font */}
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pt-2">
               <div>
-                <span className="text-[10px] uppercase tracking-widest text-[#EADBD5]/70 block font-mono">
+                <span className="text-[11px] uppercase tracking-widest text-[#EADBD5]/70 block font-mono">
                   {" "}
                   {t("SİPARİŞ NUMARASI")}{" "}
                 </span>
@@ -172,7 +172,7 @@ export const OrderSuccessView: React.FC<OrderSuccessViewProps> = ({
             {/* Delivery Info Block */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-[#ECE6DD]/40 p-4 rounded-xs border border-[#302722]/10 text-xs mb-6">
               <div>
-                <span className="text-[10px] uppercase tracking-wider text-[#302722]/60 font-medium block mb-1">
+                <span className="text-[11px] uppercase tracking-wider text-[#302722]/75 font-medium block mb-1">
                   {" "}
                   {t("Teslimat Adresi")}{" "}
                 </span>
@@ -184,11 +184,11 @@ export const OrderSuccessView: React.FC<OrderSuccessViewProps> = ({
                   {order.customer.district} / {order.customer.city} ·{" "}
                   {order.customer.postalCode}
                 </p>
-                <p className="text-[#302722]/60 mt-1">{order.customer.phone}</p>
+                <p className="text-[#302722]/75 mt-1">{order.customer.phone}</p>
               </div>
 
               <div>
-                <span className="text-[10px] uppercase tracking-wider text-[#302722]/60 font-medium block mb-1">
+                <span className="text-[11px] uppercase tracking-wider text-[#302722]/75 font-medium block mb-1">
                   {" "}
                   {t("Tahmini Teslimat & Ödeme")}{" "}
                 </span>
@@ -202,7 +202,7 @@ export const OrderSuccessView: React.FC<OrderSuccessViewProps> = ({
                     ? t("Kredi Kartı (Simülasyon)")
                     : t("Kapıda Ödeme")}
                 </p>
-                <span className="inline-block mt-2 px-2 py-0.5 bg-emerald-800/10 text-emerald-800 text-[10px] font-medium rounded-xs">
+                <span className="inline-block mt-2 px-2 py-0.5 bg-emerald-800/10 text-emerald-800 text-[11px] font-medium rounded-xs">
                   {" "}
                   {t(
                     order.customer.paymentMethod === "card_demo"
@@ -215,7 +215,7 @@ export const OrderSuccessView: React.FC<OrderSuccessViewProps> = ({
 
             {/* Purchased Items List */}
             <div className="border-t border-[#302722]/10 pt-4 mb-6">
-              <span className="text-[10px] uppercase tracking-wider text-[#302722]/60 font-medium block mb-3 font-mono">
+              <span className="text-[11px] uppercase tracking-wider text-[#302722]/75 font-medium block mb-3 font-mono">
                 {" "}
                 {t("PAKET İÇERİĞİ (")}
                 {order.items.length} {t("KALEM)")}{" "}
@@ -247,7 +247,7 @@ export const OrderSuccessView: React.FC<OrderSuccessViewProps> = ({
                         <span className="font-medium text-[#302722] block">
                           {t(item.product.name)}
                         </span>
-                        <span className="text-[11px] text-[#302722]/60">
+                        <span className="text-[11px] text-[#302722]/75">
                           {t(item.selectedColor)} {t("· Adet:")} {item.quantity}
                         </span>
                       </div>
@@ -299,7 +299,7 @@ export const OrderSuccessView: React.FC<OrderSuccessViewProps> = ({
                     ),
                   )}
                 </div>
-                <span className="font-mono text-[9px] text-[#302722]/60 ml-2">
+                <span className="font-mono text-[9px] text-[#302722]/75 ml-2">
                   *{order.orderId}*
                 </span>
               </div>

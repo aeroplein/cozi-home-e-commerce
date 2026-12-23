@@ -223,6 +223,9 @@ test("packaged photos are sent as small WebP files to browsers that accept it", 
     "public, max-age=31536000, immutable",
   );
   assert.ok((await webp.arrayBuffer()).byteLength < 400 * 1024);
+  const small = await fetch(`${url}?w=640`, { headers: { accept: "image/webp" } });
+  assert.equal(small.headers.get("content-type"), "image/webp");
+  assert.ok((await small.arrayBuffer()).byteLength < 64 * 1024);
   assert.equal(reads, 0, "packaged photos need no storage round trip");
   // Clients without WebP support still get the stored original.
   assert.equal((await fetch(url, { headers: { accept: "image/png" } })).status, 404);

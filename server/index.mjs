@@ -4,6 +4,7 @@ import { join, resolve } from "node:path";
 import { tmpdir } from "node:os";
 import express from "express";
 import { createApp } from "./app.mjs";
+import { isStorePath } from "../shared/routes.mjs";
 import { Store } from "./store.mjs";
 import { sqliteBackend, tursoBackend } from "./database.mjs";
 import { openDemoPayments } from "./demo-payments.mjs";
@@ -110,7 +111,10 @@ if (!production) {
     res.type("text").send("User-agent: *\nDisallow: /\n"),
   );
   app.use((req, res, next) => {
-    if (!["/", "/admin", "/prototype-information"].includes(req.path))
+    if (
+      !isStorePath(req.path) &&
+      !["/admin", "/prototype-information"].includes(req.path)
+    )
       return res
         .status(404)
         .type("html")

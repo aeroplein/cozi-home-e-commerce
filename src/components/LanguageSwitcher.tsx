@@ -12,7 +12,7 @@ export function LanguageSwitcher() {
           if (isLanguage(event.target.value)) setLanguage(event.target.value);
         }}
         title="Türkçe / English / Deutsch"
-        className="min-h-9 w-14 rounded-xs border border-[#302722]/20 bg-[#F6F2EB] px-1.5 text-xs cursor-pointer focus-visible:outline-2 focus-visible:outline-[#762F40]"
+        className="min-h-11 w-14 rounded-xs border border-[#302722]/20 bg-[#F6F2EB] px-1.5 text-xs cursor-pointer focus-visible:outline-2 focus-visible:outline-[#762F40]"
       >
         <option value="tr" lang="tr">
           TR

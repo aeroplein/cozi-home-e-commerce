@@ -33,7 +33,7 @@ export const CategoryNav: React.FC<CategoryNavProps> = ({
           <div>
             <span className="text-[11px] uppercase tracking-[0.2em] font-semibold text-[#762F40] block mb-1">
               {" "}
-              {t("Kürasyon")}{" "}
+              {t("Kategoriler")}{" "}
             </span>
             <h2 className="font-serif text-2xl sm:text-3xl lg:text-4xl text-[#302722]">
               {" "}
@@ -42,7 +42,7 @@ export const CategoryNav: React.FC<CategoryNavProps> = ({
           </div>
           <button
             onClick={() => onSelectCategory("all")}
-            className="text-xs uppercase tracking-wider font-semibold text-[#302722] hover:text-[#762F40] transition-colors flex items-center gap-1.5 self-start sm:self-auto cursor-pointer"
+            className="text-xs uppercase tracking-wider font-semibold text-[#302722] hover:text-[#762F40] transition-colors flex items-center gap-1.5 min-h-11 self-start sm:self-auto cursor-pointer"
           >
             <span>{t("Tümünü Gör ({count})", { count: products.length })}</span>
             <ArrowUpRight className="w-4 h-4" />
@@ -55,7 +55,7 @@ export const CategoryNav: React.FC<CategoryNavProps> = ({
             <button
               key={cat.slug}
               onClick={() => onSelectCategory(cat.slug)}
-              className="group flex flex-col text-left cursor-pointer focus-visible:outline-2 focus-visible:outline-[#762F40] rounded-xs"
+              className="group flex flex-col text-left cursor-pointer max-md:[&:last-child:nth-child(odd)]:col-span-2 focus-visible:outline-2 focus-visible:outline-[#762F40] rounded-xs"
             >
               {/* Image Container with 4:3 Aspect Ratio */}
               <div className="relative aspect-4/3 w-full overflow-hidden rounded-xs bg-[#ECE6DD] border border-[#302722]/8 mb-3">
@@ -68,10 +68,6 @@ export const CategoryNav: React.FC<CategoryNavProps> = ({
                 />
                 <div className="absolute inset-0 bg-black/10 group-hover:bg-transparent transition-colors duration-300" />
 
-                {/* Count badge */}
-                <div className="absolute top-2.5 right-2.5 bg-[#F6F2EB]/90 backdrop-blur-xs px-2 py-0.5 rounded-[2px] text-[10px] font-mono font-medium text-[#302722]">
-                  {t("{count} Model", { count: cat.count })}
-                </div>
               </div>
 
               {/* Text Info */}
@@ -79,9 +75,9 @@ export const CategoryNav: React.FC<CategoryNavProps> = ({
                 <h3 className="font-sans font-semibold text-sm sm:text-base text-[#302722] group-hover:text-[#762F40] transition-colors">
                   {t(cat.name)}
                 </h3>
-                <ArrowUpRight className="w-3.5 h-3.5 text-[#302722]/40 group-hover:text-[#762F40] transition-colors" />
+                <ArrowUpRight className="w-3.5 h-3.5 text-[#302722]/75 group-hover:text-[#762F40] transition-colors" />
               </div>
-              <p className="text-xs text-[#302722]/60 line-clamp-1 mt-0.5 font-light">
+              <p className="text-[13px] leading-snug text-[#302722]/80 line-clamp-2 mt-1">
                 {t(cat.description)}
               </p>
             </button>

@@ -21,6 +21,7 @@ import {
 } from "./api.ts";
 import { CatalogTextScope } from "./i18n/I18nProvider.tsx";
 import { readStoredCart } from "./utils/cart.ts";
+import { useRoute } from "./utils/useRoute.ts";
 import {
   Product,
   CartItem,
@@ -73,7 +74,8 @@ export default function App() {
   const { data, loading, error, reload } = useCatalog();
   const PRODUCTS = data.products;
   const [cartMessage, setCartMessage] = useState("");
-  const [currentView, setCurrentView] = useState<ActiveView>({ type: "home" });
+  const [currentView, navigate] = useRoute();
+  const [ordersLoaded, setOrdersLoaded] = useState(false);
   const [serverCart, setServerCart] =
     useState<ServerCartData>(EMPTY_SERVER_CART);
   const cartItems = serverCart.items;
@@ -155,6 +157,9 @@ export default function App() {
       .catch(() => {
         if (active && generation === orderGeneration.current)
           setOrderHistoryError("Siparişler yüklenemedi. Yeniden deneyin.");
+      })
+      .finally(() => {
+        if (active) setOrdersLoaded(true);
       });
     return () => {
       active = false;
@@ -282,9 +287,6 @@ export default function App() {
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isAccountOpen, setIsAccountOpen] = useState(false);
-  const [activeCatalogCategory, setActiveCatalogCategory] =
-    useState<CategorySlug>("all");
-  const [catalogSearchTerm, setCatalogSearchTerm] = useState("");
 
   const refreshOrders = () => {
     const generation = ++orderGeneration.current;
@@ -317,14 +319,20 @@ export default function App() {
     setRecentOrders([]);
     setOrderHistoryError("");
     setIsAccountOpen(false);
-    setCurrentView({ type: "home" });
+    navigate({ type: "home" }, { replace: true });
     broadcastSync("logout");
   };
 
-  // Scroll to top on view changes
+  // Back and forward must not leave a drawer or dialog open over another page.
   useEffect(() => {
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  }, [currentView]);
+    const closeOverlays = () => {
+      setIsCartOpen(false);
+      setIsSearchOpen(false);
+      setIsAccountOpen(false);
+    };
+    window.addEventListener("popstate", closeOverlays);
+    return () => window.removeEventListener("popstate", closeOverlays);
+  }, []);
 
   const handleCartMutationError = useCallback(
     (err: unknown, gen: number, seq: number) => {
@@ -485,13 +493,11 @@ export default function App() {
     category: CategorySlug = "all",
     searchQuery: string = "",
   ) => {
-    setActiveCatalogCategory(category);
-    setCatalogSearchTerm(searchQuery);
-    setCurrentView({ type: "catalog", initialCategory: category });
+    navigate({ type: "catalog", initialCategory: category, searchQuery });
   };
 
   const handleSelectProduct = (product: Product, colorName?: string) => {
-    setCurrentView({
+    navigate({
       type: "product",
       productSlug: product.slug,
       initialColor: colorName,
@@ -509,7 +515,9 @@ export default function App() {
       shippingInKurus: 0,
       totalInKurus: 0,
     }));
-    setCurrentView({ type: "order_success", order });
+    // Replace the checkout entry so "back" does not return to an emptied cart.
+    navigate({ type: "order_success", orderId: order.orderId }, { replace: true });
+    window.scrollTo({ top: 0 });
     broadcastSync("changed");
     void refreshCart({ allowVersionReset: true });
     void reload();
@@ -532,6 +540,11 @@ export default function App() {
       ? PRODUCTS.filter((product) => product.isNew)
       : PRODUCTS
   ).slice(0, 4);
+
+  const activeOrder =
+    currentView.type === "order_success"
+      ? recentOrders.find((order) => order.orderId === currentView.orderId)
+      : undefined;
 
   // Editorial featured product (Vapur Tote)
   const featuredEditorialProduct = PRODUCTS.find(
@@ -567,13 +580,7 @@ export default function App() {
       <Navbar
         cartCount={totalCartCount}
         onOpenCart={() => setIsCartOpen(true)}
-        onNavigate={(view) => {
-          if (view.type === "catalog") {
-            handleNavigateToCatalog(view.initialCategory || "all");
-          } else {
-            setCurrentView(view);
-          }
-        }}
+        onNavigate={navigate}
         onOpenAccount={handleOpenAccount}
         onOpenSearch={() => setIsSearchOpen(true)}
         currentView={currentView}
@@ -631,7 +638,7 @@ export default function App() {
                   </div>
                   <button
                     onClick={() => handleNavigateToCatalog("all")}
-                    className="text-xs uppercase tracking-wider font-semibold text-[#302722] hover:text-[#762F40] transition-colors flex items-center gap-1.5 self-start sm:self-auto cursor-pointer"
+                    className="text-xs uppercase tracking-wider font-semibold text-[#302722] hover:text-[#762F40] transition-colors flex items-center gap-1.5 min-h-11 self-start sm:self-auto cursor-pointer"
                   >
                     <span>
                       {t("Tümünü Gör ({count})", { count: PRODUCTS.length })}
@@ -675,8 +682,14 @@ export default function App() {
         {currentView.type === "catalog" && (
           <ProductList
             products={PRODUCTS}
-            initialCategory={activeCatalogCategory}
-            initialSearchQuery={catalogSearchTerm}
+            initialCategory={currentView.initialCategory || "all"}
+            initialSearchQuery={currentView.searchQuery || ""}
+            onAddressChange={(initialCategory, searchQuery, replace) =>
+              navigate(
+                { type: "catalog", initialCategory, searchQuery },
+                { replace },
+              )
+            }
             onSelectProduct={handleSelectProduct}
             onQuickAdd={(p, c) => handleAddToCart(p, c, 1)}
           />
@@ -713,14 +726,23 @@ export default function App() {
         )}
 
         {/* ORDER SUCCESS / TRACKING VIEW */}
-        {currentView.type === "order_success" && (
-          <CatalogTextScope translations={currentView.order.translations || {}}>
-            <OrderSuccessView
-              order={currentView.order}
-              onContinueShopping={() => setCurrentView({ type: "home" })}
-            />
-          </CatalogTextScope>
-        )}
+        {currentView.type === "order_success" &&
+          (activeOrder ? (
+            <CatalogTextScope translations={activeOrder.translations || {}}>
+              <OrderSuccessView
+                order={activeOrder}
+                onContinueShopping={() => navigate({ type: "home" })}
+              />
+            </CatalogTextScope>
+          ) : (
+            <p role="status" className="p-12 text-center">
+              {t(
+                !ordersLoaded
+                  ? "Katalog yükleniyor..."
+                  : orderHistoryError || "Sipariş bulunamadı.",
+              )}
+            </p>
+          ))}
       </main>
 
       {currentView.type === "product" && !activeProduct && (
@@ -728,13 +750,7 @@ export default function App() {
       )}
       {/* 4. Informative Footer */}
       <Footer
-        onNavigate={(view) => {
-          if (view.type === "catalog") {
-            handleNavigateToCatalog(view.initialCategory || "all");
-          } else {
-            setCurrentView(view);
-          }
-        }}
+        onNavigate={navigate}
         onOpenAccount={handleOpenAccount}
       />
 
@@ -747,7 +763,7 @@ export default function App() {
         onDismissWarnings={handleDismissWarnings}
         onUpdateQuantity={handleUpdateQuantity}
         onRemoveItem={handleRemoveFromCart}
-        onProceedToCheckout={() => setCurrentView({ type: "checkout" })}
+        onProceedToCheckout={() => navigate({ type: "checkout" })}
         onContinueShopping={() => handleNavigateToCatalog("all")}
       />
 
@@ -768,7 +784,7 @@ export default function App() {
         onRetry={refreshOrders}
         onSignOut={handleGuestSignOut}
         onSelectOrderToView={(order) =>
-          setCurrentView({ type: "order_success", order })
+          navigate({ type: "order_success", orderId: order.orderId })
         }
       />
     </div>

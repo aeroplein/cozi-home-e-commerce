@@ -1,5 +1,16 @@
 // Turkish source text is the stable lookup key. Order and variant values stay canonical.
 export const messages: Record<string, readonly [string, string]> = {
+  "2026 Güz & Kış Koleksiyonu": ["Autumn & Winter 2026 Collection", "Herbst- & Winterkollektion 2026"],
+  "Editörün Önerisi": ["Editor's Pick", "Empfehlung der Redaktion"],
+  "Editörün Önerileri": ["Editor's Picks", "Empfehlungen der Redaktion"],
+  "Öneri": ["Pick", "Empfohlen"],
+  "Öneri filtresini kaldır": ["Remove editor's picks filter", "Empfehlungsfilter entfernen"],
+  "Kategoriler": ["Categories", "Kategorien"],
+  "Katalog": ["Catalog", "Katalog"],
+  "Tüm Ürünler": ["All Products", "Alle Produkte"],
+  "Ürünlerde ara...": ["Search products...", "Produkte durchsuchen..."],
+  "Öne Çıkanlar": ["Featured", "Empfohlen"],
+  "SİPARİŞ FİŞİ": ["ORDER RECEIPT", "BESTELLBELEG"],
   "Sipariş numarası": ["Order number", "Bestellnummer"],
   "Siparişler yüklenemedi. Yeniden deneyin.": [
     "Orders could not be loaded. Try again.",
@@ -41,6 +52,10 @@ export const messages: Record<string, readonly [string, string]> = {
       "Shipping costs and delivery dates are simulated. No real shipments are made.",
       "Versandkosten und Liefertermine sind simuliert. Es erfolgen keine echten Sendungen.",
     ],
+  "{amount} üzeri ücretsiz kargo": [
+    "Free shipping over {amount}",
+    "Kostenloser Versand ab {amount}",
+  ],
   "Demo İade Bilgisi": [
     "Demo Return Information",
     "Demo-Rückgabeinformationen",
@@ -80,10 +95,6 @@ export const messages: Record<string, readonly [string, string]> = {
   "Bülten kaydı henüz açık değil; e-posta toplanmaz.": [
     "Newsletter registration is not open; no email addresses are collected.",
     "Die Newsletter-Anmeldung ist noch nicht geöffnet; es werden keine E-Mail-Adressen erfasst.",
-  ],
-  "Cozi Home · Sofra Seçkisi": [
-    "Cozi Home · Table Collection",
-    "Cozi Home · Tischkollektion",
   ],
   Önizleme: ["Preview", "Vorschau"],
   "Seramik Kupa": ["Ceramic Mug", "Keramikbecher"],
@@ -142,7 +153,6 @@ export const messages: Record<string, readonly [string, string]> = {
     "Bestellergebnis prüfen",
   ],
   "Tümünü Gör ({count})": ["View All ({count})", "Alle ansehen ({count})"],
-  "{count} Model": ["{count} Styles", "{count} Modelle"],
   "Mağaza Yönetimi": ["Store Management", "Shop-Verwaltung"],
   "Katalog yükleniyor...": ["Loading catalog...", "Katalog wird geladen ..."],
   "Katalog yüklenemedi.": [
@@ -225,7 +235,6 @@ export const messages: Record<string, readonly [string, string]> = {
   ],
   "14 gün koşulsuz iade hakkı": ["14-day returns", "14 Tage Rückgaberecht"],
   "Duyuruyu kapat": ["Dismiss announcement", "Hinweis schließen"],
-  "Tüm Seçki": ["All Products", "Alle Produkte"],
   Çantalar: ["Bags", "Taschen"],
   "Ses & Kulaklık": ["Audio & Headphones", "Audio & Kopfhörer"],
   Gözlükler: ["Eyewear", "Brillen"],
@@ -251,10 +260,6 @@ export const messages: Record<string, readonly [string, string]> = {
     "Shopping cart ({count} items)",
     "Warenkorb ({count} Artikel)",
   ],
-  "2026 Güz & Kış Seçkisi": [
-    "Autumn & Winter 2026 Collection",
-    "Herbst- & Winterkollektion 2026",
-  ],
   "Küçük dokunuşlar, sıcacık bir ev.": [
     "Little touches, a warmer home.",
     "Kleine Akzente, ein warmes Zuhause.",
@@ -265,7 +270,6 @@ export const messages: Record<string, readonly [string, string]> = {
       "Kaffee im Lieblingsbecher, Naturleinen auf dem Tisch, eine Kerze am Abend. Schlichte, schöne Stücke zum Wohlfühlen.",
     ],
   "Koleksiyonu Keşfet": ["Explore the Collection", "Kollektion entdecken"],
-  "Haftanın Seçkisi": ["Pick of the Week", "Auswahl der Woche"],
   "Doğal Dokular": ["Natural Textures", "Natürliche Texturen"],
   "Koşulsuz 14 Gün İade": ["14-Day Returns", "14 Tage Rückgaberecht"],
   "Özenli Paketleme": ["Careful Packaging", "Sorgfältige Verpackung"],
@@ -275,14 +279,7 @@ export const messages: Record<string, readonly [string, string]> = {
   ],
   "Öne Çıkan Parça": ["Featured Piece", "Ausgewähltes Stück"],
   "Detayı incele": ["View details", "Details ansehen"],
-  "COZI HOME · EVDE GÜZEL": ["COZI HOME · AT HOME", "COZI HOME · ZU HAUSE"],
-  İSTANBUL: ["ISTANBUL", "ISTANBUL"],
-  '"Evi ev yapan küçük şeyler."': [
-    "“The little things that make a home.”",
-    "„Die kleinen Dinge, die ein Zuhause ausmachen.“",
-  ],
   "Kategorileri Keşfet": ["Explore Categories", "Kategorien entdecken"],
-  Kürasyon: ["Curated Selection", "Kuratierte Auswahl"],
   "Kategorilere Göre Keşfedin": [
     "Explore by Category",
     "Nach Kategorie entdecken",
@@ -291,8 +288,6 @@ export const messages: Record<string, readonly [string, string]> = {
     "View All Products (12)",
     "Alle Produkte ansehen (12)",
   ],
-  "3 Model": ["3 Styles", "3 Modelle"],
-  "2 Model": ["2 Styles", "2 Modelle"],
   "Doğal İtalyan derileri ve mumlu pamuk kanvas": [
     "Natural Italian leather and waxed cotton canvas",
     "Naturbelassenes italienisches Leder und gewachstes Baumwollcanvas",
@@ -314,7 +309,6 @@ export const messages: Record<string, readonly [string, string]> = {
     "Afyon-Travertin, Steinzeug und natürliches Wachs",
   ],
   "Sepete Ekle": ["Add to Cart", "In den Warenkorb"],
-  Seçki: ["Curated", "Ausgewählt"],
   Swap: ["Preview", "Vorschau"],
   " (Tükendi)": [" (Sold out)", " (Ausverkauft)"],
   "{product} ({color}) ürününü sepete hızlı ekle": [
@@ -329,12 +323,7 @@ export const messages: Record<string, readonly [string, string]> = {
     "Remove {product} from cart",
     "{product} aus dem Warenkorb entfernen",
   ],
-  "Katalog & Seçkiler": ["Catalog & Collections", "Katalog & Kollektionen"],
   "parça listeleniyor": ["items listed", "Artikel angezeigt"],
-  "Bu seçkide ara...": [
-    "Search this collection...",
-    "Diese Kollektion durchsuchen...",
-  ],
   "Fiyat Aralığı": ["Price Range", "Preisspanne"],
   "Fiyat: Tümü": ["Price: All", "Preis: Alle"],
   "1.000 ₺ altı": ["Under TRY 1,000", "Unter 1.000 TRY"],
@@ -342,11 +331,9 @@ export const messages: Record<string, readonly [string, string]> = {
   "2.500 ₺ – 5.000 ₺": ["TRY 2,500–5,000", "2.500–5.000 TRY"],
   "5.000 ₺ üzeri": ["Over TRY 5,000", "Über 5.000 TRY"],
   "Sadece Stoktakiler": ["In Stock Only", "Nur verfügbare Artikel"],
-  "Özel Seçki": ["Curated Picks", "Besondere Auswahl"],
   Filtrele: ["Filter", "Filtern"],
   "(Aktif)": ["(Active)", "(Aktiv)"],
   "Ürünleri Sırala": ["Sort products", "Produkte sortieren"],
-  "Öne Çıkanlar (Kürasyon)": ["Featured Picks", "Empfehlungen"],
   "En Yeniler": ["Newest", "Neueste"],
   "Fiyat: Düşükten Yükseğe": ["Price: Low to High", "Preis: aufsteigend"],
   "Fiyat: Yüksekten Düşüğe": ["Price: High to Low", "Preis: absteigend"],
@@ -359,10 +346,6 @@ export const messages: Record<string, readonly [string, string]> = {
   "Stok filtresini kaldır": [
     "Remove stock filter",
     "Verfügbarkeitsfilter entfernen",
-  ],
-  "Seçki filtresini kaldır": [
-    "Remove curated filter",
-    "Auswahlfilter entfernen",
   ],
   "Tümünü Sıfırla": ["Reset All", "Alles zurücksetzen"],
   "Eşleşen Ürün Bulunamadı": [
@@ -383,10 +366,6 @@ export const messages: Record<string, readonly [string, string]> = {
     "In-Stock Products Only",
     "Nur verfügbare Produkte",
   ],
-  "Cozi Home Özel Seçkisi": [
-    "Cozi Home Curated Selection",
-    "Cozi Home Sonderauswahl",
-  ],
   "Sonuçları Gör (": ["View Results (", "Ergebnisse ansehen ("],
   "Filtreleri Sıfırla": ["Reset Filters", "Filter zurücksetzen"],
   "Stüdyo Görünümü": ["Studio View", "Studioansicht"],
@@ -402,7 +381,6 @@ export const messages: Record<string, readonly [string, string]> = {
   "Ölçüler:": ["Dimensions:", "Maße:"],
   "Menşei:": ["Origin:", "Herkunft:"],
   "Materyal:": ["Material:", "Material:"],
-  "Küratör Seçimi": ["Curator’s Pick", "Kuratierte Empfehlung"],
   "KDV Dahil": ["VAT Included", "Inkl. MwSt."],
   "Renk Seçimi:": ["Color:", "Farbe:"],
   "Bu renk geçici olarak tükendi": [
@@ -416,10 +394,6 @@ export const messages: Record<string, readonly [string, string]> = {
   ") sepete eklendi!": [
     ") added to your cart!",
     ") zum Warenkorb hinzugefügt!",
-  ],
-  "Ücretsiz ve Hızlı Gönderim": [
-    "Fast & Free Shipping",
-    "Schneller & kostenloser Versand",
   ],
   "1.500 ₺ üzeri siparişlerde kargo ücretsizdir. İstanbul içi siparişler 48 saatte, diğer iller 2-3 iş gününde adrese teslim edilir.":
     [
@@ -581,10 +555,6 @@ export const messages: Record<string, readonly [string, string]> = {
     "are shown below. No email has been sent.",
     "finden Sie unten. Es wurde keine E-Mail versendet.",
   ],
-  "Cozi Home SİPARİŞ BİLGİLERİ": [
-    "Cozi Home ORDER DETAILS",
-    "Cozi Home BESTELLDETAILS",
-  ],
   "SİPARİŞ NUMARASI": ["ORDER NUMBER", "BESTELLNUMMER"],
   Kopyalandı: ["Copied", "Kopiert"],
   "Kodu Kopyala": ["Copy Code", "Code kopieren"],
@@ -687,7 +657,6 @@ export const messages: Record<string, readonly [string, string]> = {
       "Demo-Beispiel #{id}: Verpackung abgeschlossen; die Übergabe an den Zusteller wird simuliert.",
     ],
   "Sofrada Bir Araya": ["Gather Around the Table", "Zusammen am Tisch"],
-  "Editoryal Seçki": ["Editorial Selection", "Redaktionelle Auswahl"],
   "Kullanım Anı": ["In Everyday Use", "Im Alltag"],
   "EDİTORYAL SEÇKİ NO. 08": [
     "EDITORIAL SELECTION NO. 08",
@@ -710,7 +679,6 @@ export const messages: Record<string, readonly [string, string]> = {
       "Cozi Home vereint kleine Details zum Wohlfühlen. Keramikbecher, Duftkerzen und natürliche Textilien für ein warmes Zuhause mit Ihrer Persönlichkeit.",
     ],
   "EVİNİN EN GÜZEL HÂLİ": ["THE BEAUTY OF HOME", "ZU HAUSE WOHLFÜHLEN"],
-  Seçkiler: ["Collections", "Kollektionen"],
   "Müşteri Deneyimi": ["Customer Service", "Kundenservice"],
   "Demo Hesabım": ["My Demo Account", "Mein Demo-Konto"],
   "Teslimat & Kargo (48 Saat)": [
@@ -744,7 +712,6 @@ export const messages: Record<string, readonly [string, string]> = {
     "HOME & DECOR · PROTOTYPE STORE",
     "WOHNEN & DEKORATION · PROTOTYP-SHOP",
   ],
-  "Cozi Home Seçkisi": ["Cozi Home Collection", "Cozi Home Kollektion"],
   "Ürün Arama": ["Product Search", "Produktsuche"],
   "Ürün, kategori veya malzeme ara (örn: kupa, mum, keten)...": [
     "Search products, categories or materials (e.g. mug, candle, linen)...",

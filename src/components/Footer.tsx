@@ -41,7 +41,7 @@ export const Footer: React.FC<FooterProps> = ({
                 "Cozi Home, evde iyi hissettiren küçük detayları bir araya getirir. Seramik kupalar, kokulu mumlar ve doğal dokulu tekstillerle sade, sıcak ve sana ait bir yaşam alanı.",
               )}{" "}
             </p>
-            <div className="pt-2 flex items-center gap-2 text-xs font-mono text-[#EADBD5]/70">
+            <div className="pt-2 flex items-center gap-2 text-xs text-[#EADBD5]/70">
               <TicketSymbol size="sm" />
               <span>{t("EVİNİN EN GÜZEL HÂLİ")}</span>
             </div>
@@ -49,11 +49,11 @@ export const Footer: React.FC<FooterProps> = ({
 
           {/* Categories Navigation (2 cols) */}
           <div className="lg:col-span-2 space-y-3">
-            <h3 className="text-xs uppercase tracking-[0.2em] font-semibold text-[#EADBD5] font-mono">
+            <h3 className="text-xs uppercase tracking-[0.2em] font-semibold text-[#EADBD5]">
               {" "}
-              {t("Seçkiler")}{" "}
+              {t("Kategoriler")}{" "}
             </h3>
-            <ul className="space-y-2 text-xs text-[#F6F2EB]/80 font-light">
+            <ul className="text-xs text-[#F6F2EB]/80 font-light">
               {categories
                 .filter((category) => category.slug !== "all")
                 .map((category) => (
@@ -65,7 +65,7 @@ export const Footer: React.FC<FooterProps> = ({
                           initialCategory: category.slug,
                         })
                       }
-                      className="hover:text-[#EADBD5] cursor-pointer"
+                      className="min-h-11 hover:text-[#EADBD5] cursor-pointer"
                     >
                       {t(category.name)}
                     </button>
@@ -76,15 +76,15 @@ export const Footer: React.FC<FooterProps> = ({
 
           {/* Customer Service & Tracking (2 cols) */}
           <div className="lg:col-span-2 space-y-3">
-            <h3 className="text-xs uppercase tracking-[0.2em] font-semibold text-[#EADBD5] font-mono">
+            <h3 className="text-xs uppercase tracking-[0.2em] font-semibold text-[#EADBD5]">
               {" "}
               {t("Müşteri Deneyimi")}{" "}
             </h3>
-            <ul className="space-y-2 text-xs text-[#F6F2EB]/80 font-light">
+            <ul className="text-xs text-[#F6F2EB]/80 font-light">
               <li>
                 <button
                   onClick={onOpenAccount}
-                  className="hover:text-[#EADBD5] transition-colors cursor-pointer text-left"
+                  className="min-h-11 hover:text-[#EADBD5] transition-colors cursor-pointer text-left"
                 >
                   {" "}
                   {t("Sipariş Takibi")}{" "}
@@ -93,24 +93,24 @@ export const Footer: React.FC<FooterProps> = ({
               <li>
                 <button
                   onClick={onOpenAccount}
-                  className="hover:text-[#EADBD5] transition-colors cursor-pointer text-left"
+                  className="min-h-11 hover:text-[#EADBD5] transition-colors cursor-pointer text-left"
                 >
                   {" "}
                   {t("Demo Hesabım")}{" "}
                 </button>
               </li>
-              <li>
-                <span className="text-[#F6F2EB]/50">
+              <li className="py-1">
+                <span className="text-[#F6F2EB]/70">
                   {t("Teslimat ve iade işlemleri demo kapsamındadır.")}
                 </span>
               </li>
-              <li>
-                <span className="text-[#F6F2EB]/50">
+              <li className="py-1">
+                <span className="text-[#F6F2EB]/70">
                   {t("Gerçek satış yapılmaz.")}
                 </span>
               </li>
-              <li>
-                <span className="text-[#F6F2EB]/50">
+              <li className="py-1">
+                <span className="text-[#F6F2EB]/70">
                   {t("Bakım ve Garanti Rehberi")}
                 </span>
               </li>
@@ -119,7 +119,7 @@ export const Footer: React.FC<FooterProps> = ({
 
           {/* Newsletter Signup (3 cols) */}
           <div className="lg:col-span-3 space-y-3">
-            <h3 className="text-xs uppercase tracking-[0.2em] font-semibold text-[#EADBD5] font-mono">
+            <h3 className="text-xs uppercase tracking-[0.2em] font-semibold text-[#EADBD5]">
               {" "}
               {t("Bülten & Yeni Gelenler")}{" "}
             </h3>
@@ -135,7 +135,7 @@ export const Footer: React.FC<FooterProps> = ({
             </p>
             <a
               href="/prototype-information"
-              className="inline-block underline text-xs"
+              className="inline-flex items-center min-h-11 underline text-xs"
             >
               {t("Prototip ve veri bilgileri")}
             </a>
@@ -143,7 +143,7 @@ export const Footer: React.FC<FooterProps> = ({
         </div>
 
         {/* Bottom Perforated Ticket Motif Bar */}
-        <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-[11px] text-[#F6F2EB]/50 font-mono">
+        <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-[11px] text-[#F6F2EB]/70">
           <div className="flex items-center gap-2">
             <span>{t("© 2026 Cozi Home STORE. TÜM HAKLARI SAKLIDIR.")}</span>
           </div>
@@ -154,7 +154,7 @@ export const Footer: React.FC<FooterProps> = ({
         </div>
         <a
           href="/admin"
-          className="inline-block mt-6 text-xs underline text-[#F6F2EB]/60"
+          className="inline-flex items-center min-h-11 mt-6 text-xs underline text-[#F6F2EB]/70"
         >
           {t("Mağaza Yönetimi")}
         </a>

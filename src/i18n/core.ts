@@ -21,7 +21,6 @@ const turkishDemoCopy: Record<string, string> = {
   "Siparişiniz Başarıyla Alındı": "Demo Siparişiniz Başarıyla Alındı",
   "Sipariş onayınız ve detaylar": "Demo sipariş bilgileri",
   "adresine iletildi.": "için aşağıda gösterilir. E-posta gönderilmez.",
-  "Cozi Home SİPARİŞ BİLGİLERİ": "Cozi Home SİPARİŞ FİŞİ",
   "CANLI SİPARİŞ DURUMU": "DEMO SİPARİŞ DURUMU",
   "Ödeme Onaylandı · Demo Modu": "Ödeme Simülasyonu · Demo Modu",
   "Sipariş numaranızı yazarak kargo ve atölye hazırlık sürecini anlık olarak sorgulayabilirsiniz.":

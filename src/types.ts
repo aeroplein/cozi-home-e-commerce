@@ -133,7 +133,7 @@ export interface OrderConfirmationData {
 
 export type ActiveView =
   | { type: "home" }
-  | { type: "catalog"; initialCategory?: CategorySlug }
+  | { type: "catalog"; initialCategory?: CategorySlug; searchQuery?: string }
   | { type: "product"; productSlug: string; initialColor?: string }
   | { type: "checkout" }
-  | { type: "order_success"; order: OrderConfirmationData };
+  | { type: "order_success"; orderId: string };

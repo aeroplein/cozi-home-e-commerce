@@ -33,7 +33,7 @@ export const AnnouncementBar: React.FC = () => {
         </div>
         <button
           onClick={() => setIsVisible(false)}
-          className="text-[#F6F2EB]/60 hover:text-[#F6F2EB] p-1 transition-colors ml-2"
+          className="text-[#F6F2EB]/70 hover:text-[#F6F2EB] min-h-11 min-w-11 inline-flex items-center justify-center -my-2 -mr-3 transition-colors ml-1"
           aria-label={t("Duyuruyu kapat")}
         >
           <X className="w-3.5 h-3.5" />

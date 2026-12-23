@@ -71,7 +71,7 @@ export const SearchModal: React.FC<SearchModalProps> = ({
       >
         {/* Search Input Bar */}
         <div className="p-4 sm:p-5 border-b border-[#302722]/10 flex items-center gap-3 bg-[#F6F2EB]">
-          <Search className="w-5 h-5 text-[#302722]/60 shrink-0" />
+          <Search className="w-5 h-5 text-[#302722]/75 shrink-0" />
           <input
             aria-label={t("Ürün Arama")}
             ref={inputRef}
@@ -87,7 +87,7 @@ export const SearchModal: React.FC<SearchModalProps> = ({
           {query && (
             <button
               onClick={() => setQuery("")}
-              className="p-1 text-[#302722]/50 hover:text-[#302722]"
+              className="p-1 text-[#302722]/75 hover:text-[#302722]"
               aria-label={t("Aramayı temizle")}
             >
               <X className="w-4 h-4" />
@@ -95,7 +95,7 @@ export const SearchModal: React.FC<SearchModalProps> = ({
           )}
           <button
             onClick={onClose}
-            className="text-xs uppercase font-medium tracking-wider text-[#302722]/60 hover:text-[#302722] px-2 py-1 ml-1"
+            className="text-xs uppercase font-medium tracking-wider text-[#302722]/75 hover:text-[#302722] px-2 py-1 ml-1"
           >
             {" "}
             {t("Kapat")}{" "}
@@ -106,7 +106,7 @@ export const SearchModal: React.FC<SearchModalProps> = ({
         <div className="overflow-y-auto p-4 sm:p-6 flex-1 divide-y divide-[#302722]/5">
           {trimmed && results.length > 0 ? (
             <div>
-              <div className="flex items-center justify-between pb-3 text-xs text-[#302722]/60 font-medium">
+              <div className="flex items-center justify-between pb-3 text-xs text-[#302722]/75 font-medium">
                 <span>
                   {results.length} {t("ürün bulundu")}
                 </span>
@@ -142,7 +142,7 @@ export const SearchModal: React.FC<SearchModalProps> = ({
                       />
                     </div>
                     <div className="min-w-0 flex-1">
-                      <span className="text-[10px] uppercase tracking-wider text-[#302722]/60 font-medium block">
+                      <span className="text-[11px] uppercase tracking-wider text-[#302722]/75 font-medium block">
                         {t(product.categoryLabel)}
                       </span>
                       <h4 className="text-sm font-semibold text-[#302722] truncate group-hover:text-[#762F40] transition-colors">
@@ -162,7 +162,7 @@ export const SearchModal: React.FC<SearchModalProps> = ({
                 "{query}
                 {t('" için ürün bulunamadı')}
               </p>
-              <p className="text-xs text-[#302722]/50">
+              <p className="text-xs text-[#302722]/75">
                 {" "}
                 {t(
                   "Farklı bir arama terimi deneyebilir veya kategorilere göz atabilirsiniz.",
@@ -171,7 +171,7 @@ export const SearchModal: React.FC<SearchModalProps> = ({
             </div>
           ) : (
             <div className="py-6">
-              <span className="text-xs uppercase tracking-wider font-semibold text-[#302722]/50 block mb-3">
+              <span className="text-xs uppercase tracking-wider font-semibold text-[#302722]/75 block mb-3">
                 {" "}
                 {t("Önerilen Aramalar")}{" "}
               </span>

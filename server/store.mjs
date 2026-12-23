@@ -21,7 +21,7 @@ import { shippingForSubtotal } from "../shared/shipping.mjs";
 export const hash = (value) => createHash("sha256").update(value).digest("hex");
 export const SCHEMA_VERSION = 4;
 const now = () => new Date().toISOString();
-const allName = { tr: "Tüm Seçki", en: "All Products", de: "Alle Produkte" };
+const allName = { tr: "Tüm Ürünler", en: "All Products", de: "Alle Produkte" };
 
 export class Store {
   constructor(backend) {
@@ -682,7 +682,7 @@ export class Store {
       categories: [
         {
           slug: "all",
-          name: "Tüm Seçki",
+          name: "Tüm Ürünler",
           description: "",
           image: "",
           count: documents.length,

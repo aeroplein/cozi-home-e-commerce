@@ -9,7 +9,6 @@ import React from "react";
 import { ArrowRight, ShoppingBag } from "lucide-react";
 import { ImageWithFallback } from "./ImageWithFallback.tsx";
 import { Product } from "../types.ts";
-import { TicketSymbol } from "./TicketLogo.tsx";
 
 interface EditorialFeatureProps {
   product: Product;
@@ -34,18 +33,11 @@ export const EditorialFeature: React.FC<EditorialFeatureProps> = ({
                 src={product.images.lifestyle || product.images.primary}
                 alt={t("Sofrada Bir Araya")}
                 fallbackTitle={t("Sofrada Bir Araya")}
-                categoryLabel={t("Editoryal Seçki")}
+                categoryLabel={t("Haftanın Hikayesi")}
                 containerClassName="w-full h-full"
+                sizes="(min-width: 1024px) 58vw, 100vw"
               />
 
-              {/* Ticket emblem overlay */}
-              <div className="absolute bottom-4 right-4 bg-[#F6F2EB]/95 px-3 py-1.5 rounded-xs border border-[#302722]/10 flex items-center gap-2">
-                <TicketSymbol size="sm" />
-                <span className="text-[10px] font-mono tracking-widest text-[#302722]/70 uppercase">
-                  {" "}
-                  {t("Cozi Home · Sofra Seçkisi")}{" "}
-                </span>
-              </div>
             </div>
           </div>
 
@@ -80,6 +72,7 @@ export const EditorialFeature: React.FC<EditorialFeatureProps> = ({
                     alt={t(product.name)}
                     fallbackTitle={t(product.name)}
                     containerClassName="w-full h-full"
+                    sizes="56px"
                   />
                 </div>
                 <div className="min-w-0">
@@ -95,7 +88,7 @@ export const EditorialFeature: React.FC<EditorialFeatureProps> = ({
               <div className="flex items-center gap-2 shrink-0">
                 <button
                   onClick={() => onAddToCart(product)}
-                  className="p-2.5 bg-[#762F40] text-[#F6F2EB] hover:bg-[#5C2331] rounded-xs transition-colors cursor-pointer"
+                  className="min-h-11 min-w-11 inline-flex items-center justify-center bg-[#762F40] text-[#F6F2EB] hover:bg-[#5C2331] rounded-xs transition-colors cursor-pointer"
                   title={t("Sepete Ekle")}
                   aria-label={t("Sepete Ekle")}
                 >
@@ -103,7 +96,7 @@ export const EditorialFeature: React.FC<EditorialFeatureProps> = ({
                 </button>
                 <button
                   onClick={() => onSelectProduct(product)}
-                  className="p-2.5 border border-[#302722]/20 hover:border-[#302722]/60 rounded-xs transition-colors text-[#302722] cursor-pointer"
+                  className="min-h-11 min-w-11 inline-flex items-center justify-center border border-[#302722]/20 hover:border-[#302722]/60 rounded-xs transition-colors text-[#302722] cursor-pointer"
                   title={t("Ürünü İncele")}
                   aria-label={t("Ürünü İncele")}
                 >
