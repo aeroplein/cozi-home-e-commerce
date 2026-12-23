@@ -22,6 +22,7 @@ checkCatalogDocument(catalog);
 const files = [
   "src/utils/pricing.test.ts",
   "src/utils/cart.test.ts",
+  "src/utils/routes.test.ts",
   "src/i18n/i18n.test.tsx",
   "server/database.test.mjs",
   "server/commerce.test.mjs",

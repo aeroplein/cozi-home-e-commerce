@@ -145,9 +145,12 @@ export async function createApp({
   );
   app.get("/uploads/:filename", (req, res, next) => {
     const { filename } = req.params;
+    // Cards and thumbnails ask for the small copy with ?w=640.
+    const name = filename.replace(/\.png$/, "");
     const webp =
       filename.endsWith(".png") &&
-      webpPhotos.get(filename.replace(/png$/, "webp"));
+      ((req.query.w === "640" && webpPhotos.get(`${name}-640.webp`)) ||
+        webpPhotos.get(`${name}.webp`));
     if (!webp) return next();
     res.vary("Accept");
     if (!req.get("accept")?.includes("image/webp")) return next();

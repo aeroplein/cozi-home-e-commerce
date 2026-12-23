@@ -93,7 +93,7 @@ export const DemoAccountModal: React.FC<DemoAccountModalProps> = ({
               <h2 className="font-serif text-lg leading-none">
                 {t("Bu tarayıcıdaki demo siparişler")}
               </h2>
-              <span className="text-[10px] font-mono tracking-wider text-[#EADBD5]/70">
+              <span className="text-[11px] font-mono tracking-wider text-[#EADBD5]/70">
                 {" "}
                 {t("MİSAFİR OTURUMU · 7 GÜN")}{" "}
               </span>
@@ -101,7 +101,7 @@ export const DemoAccountModal: React.FC<DemoAccountModalProps> = ({
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 text-[#F6F2EB]/60 hover:text-[#F6F2EB] rounded-xs cursor-pointer"
+            className="p-1.5 text-[#F6F2EB]/70 hover:text-[#F6F2EB] rounded-xs cursor-pointer"
             aria-label={t("Kapat")}
           >
             <X className="w-4 h-4" />
@@ -115,7 +115,7 @@ export const DemoAccountModal: React.FC<DemoAccountModalProps> = ({
             className={`flex-1 py-3 px-2 text-center transition-colors cursor-pointer border-b-2 ${
               activeTab === "tracking"
                 ? "border-[#762F40] text-[#762F40] bg-[#F6F2EB]"
-                : "border-transparent text-[#302722]/60 hover:text-[#302722]"
+                : "border-transparent text-[#302722]/75 hover:text-[#302722]"
             }`}
           >
             {" "}
@@ -126,7 +126,7 @@ export const DemoAccountModal: React.FC<DemoAccountModalProps> = ({
             className={`flex-1 py-3 px-2 text-center transition-colors cursor-pointer border-b-2 ${
               activeTab === "orders"
                 ? "border-[#762F40] text-[#762F40] bg-[#F6F2EB]"
-                : "border-transparent text-[#302722]/60 hover:text-[#302722]"
+                : "border-transparent text-[#302722]/75 hover:text-[#302722]"
             }`}
           >
             {" "}
@@ -138,7 +138,7 @@ export const DemoAccountModal: React.FC<DemoAccountModalProps> = ({
             className={`flex-1 py-3 px-2 text-center transition-colors cursor-pointer border-b-2 ${
               activeTab === "addresses"
                 ? "border-[#762F40] text-[#762F40] bg-[#F6F2EB]"
-                : "border-transparent text-[#302722]/60 hover:text-[#302722]"
+                : "border-transparent text-[#302722]/75 hover:text-[#302722]"
             }`}
           >
             {" "}
@@ -182,7 +182,7 @@ export const DemoAccountModal: React.FC<DemoAccountModalProps> = ({
               <form onSubmit={handleTrackSubmit} className="space-y-3">
                 <div className="flex gap-2">
                   <div className="relative flex-1">
-                    <Search className="w-4 h-4 text-[#302722]/40 absolute left-3 top-1/2 -translate-y-1/2" />
+                    <Search className="w-4 h-4 text-[#302722]/75 absolute left-3 top-1/2 -translate-y-1/2" />
                     <input
                       type="text"
                       aria-label={t("Sipariş numarası")}
@@ -227,7 +227,7 @@ export const DemoAccountModal: React.FC<DemoAccountModalProps> = ({
                       <span className="font-mono font-bold text-[#762F40] block">
                         {order.orderId}
                       </span>
-                      <span className="text-[11px] text-[#302722]/60 block">
+                      <span className="text-[11px] text-[#302722]/75 block">
                         {formatOrderDate(order.date)} · {order.items.length}{" "}
                         {t("Kalem")}{" "}
                       </span>
@@ -249,7 +249,7 @@ export const DemoAccountModal: React.FC<DemoAccountModalProps> = ({
                   </div>
                 ))
               ) : (
-                <div className="py-8 text-center text-[#302722]/60">
+                <div className="py-8 text-center text-[#302722]/75">
                   <Package className="w-8 h-8 mx-auto mb-2 opacity-40" />
                   <p className="text-xs">
                     {t(
@@ -274,7 +274,7 @@ export const DemoAccountModal: React.FC<DemoAccountModalProps> = ({
         </div>
 
         {/* Modal Footer */}
-        <div className="p-4 bg-[#ECE6DD]/60 border-t border-[#302722]/10 flex items-center justify-between text-xs text-[#302722]/60">
+        <div className="p-4 bg-[#ECE6DD]/60 border-t border-[#302722]/10 flex items-center justify-between text-xs text-[#302722]/75">
           {onSignOut && (
             <button
               className="underline text-left mr-3"

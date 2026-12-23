@@ -9,6 +9,7 @@ import React, { useState } from "react";
 import { Product } from "../types.ts";
 import { variantImage } from "../utils/productImages.ts";
 import { ImageWithFallback } from "./ImageWithFallback.tsx";
+import { FREE_SHIPPING_THRESHOLD_KURUS } from "../../shared/shipping.mjs";
 import { TicketSymbol } from "./TicketLogo.tsx";
 import { ProductCard } from "./ProductCard.tsx";
 import {
@@ -109,15 +110,12 @@ export const ProductDetail: React.FC<ProductDetailProps> = ({
         <div className="mb-6 flex items-center justify-between">
           <button
             onClick={onBack}
-            className="inline-flex items-center gap-2 text-xs uppercase tracking-wider font-semibold text-[#302722]/70 hover:text-[#762F40] transition-colors py-1 cursor-pointer"
+            className="inline-flex items-center gap-2 text-xs uppercase tracking-wider font-semibold text-[#302722]/70 hover:text-[#762F40] transition-colors min-h-11 cursor-pointer"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>{t("Kataloga Dön")}</span>
           </button>
 
-          <div className="text-[11px] font-mono text-[#302722]/50">
-            REF: {activeColorObj?.sku || product.id.toUpperCase()}
-          </div>
         </div>
 
         {/* Main PDP Grid: Gallery Left + Sticky Purchase Module Right */}
@@ -137,11 +135,14 @@ export const ProductDetail: React.FC<ProductDetailProps> = ({
                 categoryLabel={t(product.categoryLabel)}
                 containerClassName="w-full h-full"
                 className="object-cover"
+                loading="eager"
+                fetchPriority="high"
+                sizes="(min-width: 1024px) 58vw, 100vw"
               />
 
               {/* Badge Tag */}
               {product.badge && (
-                <div className="absolute top-4 left-4 bg-[#762F40] text-[#F6F2EB] text-[10px] font-semibold tracking-wider uppercase px-2.5 py-1 rounded-[2px] shadow-xs flex items-center gap-1.5">
+                <div className="absolute top-4 left-4 bg-[#762F40] text-[#F6F2EB] text-[11px] font-semibold tracking-wider uppercase px-2.5 py-1 rounded-[2px] shadow-xs flex items-center gap-1.5">
                   <span className="w-1.5 h-1.5 rounded-full bg-[#F6F2EB]/60" />
                   <span>{t(product.badge)}</span>
                 </div>
@@ -149,7 +150,7 @@ export const ProductDetail: React.FC<ProductDetailProps> = ({
 
               {/* In-scale indicator label */}
               {galleryImages[activeImageIndex]?.id === "lifestyle" && (
-                <div className="absolute bottom-4 right-4 bg-[#F6F2EB]/95 px-3 py-1 rounded-xs text-[10px] font-mono tracking-wider text-[#302722]/80 border border-[#302722]/10 shadow-xs">
+                <div className="absolute bottom-4 right-4 bg-[#F6F2EB]/95 px-3 py-1 rounded-xs text-[11px] font-mono tracking-wider text-[#302722]/80 border border-[#302722]/10 shadow-xs">
                   {" "}
                   {t("EVDE GÖRÜNÜM")}{" "}
                 </div>
@@ -176,9 +177,10 @@ export const ProductDetail: React.FC<ProductDetailProps> = ({
                     alt={`${t(product.name)} - ${img.label}`}
                     fallbackTitle={t(img.label)}
                     containerClassName="w-full h-full"
+                    sizes="96px"
                   />
                   {img.id === "lifestyle" && (
-                    <span className="absolute bottom-0 inset-x-0 bg-[#302722]/80 text-[#F6F2EB] text-[8px] text-center py-0.5 font-mono">
+                    <span className="absolute bottom-0 inset-x-0 bg-[#302722]/80 text-[#F6F2EB] text-[11px] text-center py-0.5 font-mono">
                       {" "}
                       {t("Ölçek")}{" "}
                     </span>
@@ -225,7 +227,7 @@ export const ProductDetail: React.FC<ProductDetailProps> = ({
                 <>
                   <span aria-hidden="true">·</span>
                   <TicketSymbol size="sm" />
-                  <span>{t("Küratör Seçimi")}</span>
+                  <span>{t("Editörün Önerisi")}</span>
                 </>
               )}
             </div>
@@ -241,11 +243,11 @@ export const ProductDetail: React.FC<ProductDetailProps> = ({
                 {formatPrice(product.priceInKurus)}
               </span>
               {product.originalPriceInKurus && (
-                <span className="font-mono text-base text-[#302722]/40 line-through tabular-nums">
+                <span className="font-mono text-base text-[#302722]/75 line-through tabular-nums">
                   {formatPrice(product.originalPriceInKurus)}
                 </span>
               )}
-              <span className="text-xs text-[#302722]/60 ml-2">
+              <span className="text-xs text-[#302722]/75 ml-2">
                 {" "}
                 {t("KDV Dahil")}{" "}
               </span>
@@ -281,18 +283,19 @@ export const ProductDetail: React.FC<ProductDetailProps> = ({
                       <button
                         key={color.name}
                         onClick={() => handleSelectColor(color.name)}
-                        className={`group relative p-1 rounded-full border-2 transition-all cursor-pointer ${
+                        className={`group relative w-11 h-11 flex items-center justify-center rounded-full border-2 transition-all cursor-pointer ${
                           isSelected
                             ? "border-[#762F40] scale-110 shadow-xs"
                             : "border-transparent hover:border-[#302722]/20"
                         }`}
                         title={t(color.name)}
+                        aria-pressed={isSelected}
                         aria-label={t("Renk: {color}", {
                           color: t(color.name),
                         })}
                       >
                         <span
-                          className="w-7 h-7 rounded-full block border border-black/15 shadow-inner"
+                          className="w-8 h-8 rounded-full block border border-black/15 shadow-inner"
                           style={{ backgroundColor: color.hex }}
                         />
                         {!color.inStock && (
@@ -315,7 +318,7 @@ export const ProductDetail: React.FC<ProductDetailProps> = ({
                   <button
                     onClick={() => setQuantity(Math.max(1, quantity - 1))}
                     disabled={quantity <= 1 || !isSelectedColorAvailable}
-                    className="p-2 text-[#302722] hover:text-[#762F40] disabled:opacity-30 cursor-pointer"
+                    className="min-h-11 min-w-11 inline-flex items-center justify-center text-[#302722] hover:text-[#762F40] disabled:opacity-30 cursor-pointer"
                     aria-label={t("Adet azalt")}
                   >
                     <Minus className="w-3.5 h-3.5" />
@@ -330,7 +333,7 @@ export const ProductDetail: React.FC<ProductDetailProps> = ({
                       quantity >=
                         Math.min(activeColorObj?.stockQuantity ?? 99, 99)
                     }
-                    className="p-2 text-[#302722] hover:text-[#762F40] disabled:opacity-30 cursor-pointer"
+                    className="min-h-11 min-w-11 inline-flex items-center justify-center text-[#302722] hover:text-[#762F40] disabled:opacity-30 cursor-pointer"
                     aria-label={t("Adet artır")}
                   >
                     <Plus className="w-3.5 h-3.5" />
@@ -344,7 +347,7 @@ export const ProductDetail: React.FC<ProductDetailProps> = ({
                   className={`flex-1 py-3.5 px-6 rounded-xs font-semibold text-sm tracking-wide transition-all duration-200 flex items-center justify-center gap-2.5 shadow-sm cursor-pointer ${
                     isSelectedColorAvailable
                       ? "bg-[#762F40] text-[#F6F2EB] hover:bg-[#5C2331] active:scale-[0.99]"
-                      : "bg-[#302722]/20 text-[#302722]/50 cursor-not-allowed"
+                      : "bg-[#302722]/20 text-[#302722]/75 cursor-not-allowed"
                   }`}
                 >
                   <ShoppingBag className="w-4 h-4" />
@@ -374,9 +377,11 @@ export const ProductDetail: React.FC<ProductDetailProps> = ({
                 <Truck className="w-4 h-4 text-[#762F40] shrink-0 mt-0.5" />
                 <div>
                   <h4 className="font-semibold text-[#302722] mb-0.5">
-                    {t("Ücretsiz ve Hızlı Gönderim")}
+                    {t("{amount} üzeri ücretsiz kargo", {
+                      amount: formatPrice(FREE_SHIPPING_THRESHOLD_KURUS),
+                    })}
                   </h4>
-                  <p className="text-[#302722]/70 leading-relaxed font-light">
+                  <p className="text-[#302722]/70 leading-relaxed">
                     {" "}
                     {t(
                       "Kargo tutarları ve teslimat tarihleri demo içindir. Gerçek gönderim yapılmaz.",
@@ -391,7 +396,7 @@ export const ProductDetail: React.FC<ProductDetailProps> = ({
                   <h4 className="font-semibold text-[#302722] mb-0.5">
                     {t("Demo İade Bilgisi")}
                   </h4>
-                  <p className="text-[#302722]/70 leading-relaxed font-light">
+                  <p className="text-[#302722]/70 leading-relaxed">
                     {" "}
                     {t(
                       "Gerçek satış ve iade hizmeti sunulmaz. Canlı mağaza koşulları henüz belirlenmemiştir.",
@@ -406,7 +411,7 @@ export const ProductDetail: React.FC<ProductDetailProps> = ({
                   <h4 className="font-semibold text-[#302722] mb-0.5">
                     {t("Ürün Bakımı")}
                   </h4>
-                  <p className="text-[#302722]/70 leading-relaxed font-light">
+                  <p className="text-[#302722]/70 leading-relaxed">
                     {" "}
                     {t("Ürününüzü uzun süre keyifle kullanmak için:")}{" "}
                     {t(product.details.care)}

@@ -186,8 +186,9 @@ for (const language of LANGUAGES) {
           products={PRODUCTS}
           onSelectProduct={noop}
           onQuickAdd={noop}
+          onAddressChange={noop}
         />,
-        "Katalog & Seçkiler",
+        "Katalog",
       ],
       [
         <ProductDetail
@@ -274,5 +275,6 @@ test("product detail opens with the colour selected on the product card", () => 
   );
   assert.ok(html.includes(selected.image!));
   assert.ok(!html.includes(product.colors[0].image!));
-  assert.ok(html.includes(selected.sku!));
+  const pressed = html.match(/aria-pressed="true"[^]*?<\/button>/)?.[0];
+  assert.ok(pressed?.includes(`background-color:${selected.hex}`));
 });

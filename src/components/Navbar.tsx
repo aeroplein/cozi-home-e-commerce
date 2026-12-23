@@ -72,12 +72,12 @@ export const Navbar: React.FC<NavbarProps> = ({
           </nav>
 
           {/* Zone 3: 1 primary action cluster (Search, Account/Tracking, Cart) */}
-          <div className="flex items-center gap-1 sm:gap-3 shrink-0">
+          <div className="flex items-center gap-0.5 sm:gap-2 shrink-0">
             <LanguageSwitcher />
             {/* Search Button */}
             <button
               onClick={onOpenSearch}
-              className="p-2 text-[#302722]/80 hover:text-[#762F40] hover:bg-[#EADBD5]/40 rounded-full transition-colors cursor-pointer"
+              className="p-2 text-[#302722]/80 hover:text-[#762F40] hover:bg-[#EADBD5]/40 rounded-full transition-colors cursor-pointer min-h-11 min-w-11 flex items-center justify-center"
               aria-label={t("Ürün Ara")}
               title={t("Katalogda Ara")}
             >
@@ -87,7 +87,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             {/* Account / Order Tracking Button */}
             <button
               onClick={onOpenAccount}
-              className="p-2 text-[#302722]/80 hover:text-[#762F40] hover:bg-[#EADBD5]/40 rounded-full transition-colors cursor-pointer flex items-center gap-1.5"
+              className="p-2 text-[#302722]/80 hover:text-[#762F40] hover:bg-[#EADBD5]/40 rounded-full transition-colors cursor-pointer min-h-11 min-w-11 flex items-center justify-center gap-1.5"
               aria-label={t("Hesap ve Sipariş Takibi")}
               title={t("Hesap & Sipariş Takibi")}
             >
@@ -100,14 +100,14 @@ export const Navbar: React.FC<NavbarProps> = ({
             {/* Cart Button with Count Badge */}
             <button
               onClick={onOpenCart}
-              className="relative p-2 text-[#302722] hover:text-[#762F40] hover:bg-[#EADBD5]/40 rounded-full transition-colors cursor-pointer flex items-center gap-1.5 focus-visible:outline-2 focus-visible:outline-[#762F40]"
+              className="relative min-h-11 min-w-11 justify-center p-2 text-[#302722] hover:text-[#762F40] hover:bg-[#EADBD5]/40 rounded-full transition-colors cursor-pointer flex items-center gap-1.5 focus-visible:outline-2 focus-visible:outline-[#762F40]"
               aria-label={t("Alışveriş Sepeti ({count} ürün)", {
                 count: cartCount,
               })}
             >
               <ShoppingBag className="w-4 h-4" />
               {cartCount > 0 && (
-                <span className="absolute -top-1 -right-1 bg-[#762F40] text-[#F6F2EB] text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center font-mono">
+                <span className="absolute -top-1 -right-1 bg-[#762F40] text-[#F6F2EB] text-[11px] font-bold w-4 h-4 rounded-full flex items-center justify-center font-mono">
                   {cartCount}
                 </span>
               )}
@@ -120,7 +120,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             {/* Mobile Menu Toggle */}
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="xl:hidden p-2 text-[#302722] hover:bg-[#EADBD5]/40 rounded-md transition-colors"
+              className="xl:hidden min-h-11 min-w-11 flex items-center justify-center p-2 text-[#302722] hover:bg-[#EADBD5]/40 rounded-md transition-colors"
               aria-label={mobileMenuOpen ? t("Menüyü kapat") : t("Menüyü aç")}
               aria-expanded={mobileMenuOpen}
             >

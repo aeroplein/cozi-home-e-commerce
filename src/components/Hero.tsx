@@ -36,7 +36,7 @@ export const Hero: React.FC<HeroProps> = ({
               <TicketSymbol size="sm" />
               <span className="text-[11px] uppercase tracking-[0.2em] font-semibold text-[#762F40]">
                 {" "}
-                {t("2026 Güz & Kış Seçkisi")}{" "}
+                {t("2026 Güz & Kış Koleksiyonu")}{" "}
               </span>
             </div>
 
@@ -68,7 +68,7 @@ export const Hero: React.FC<HeroProps> = ({
                 onClick={onStoryClick}
                 className="inline-flex items-center justify-center gap-2 px-5 py-3.5 border border-[#302722]/20 text-[#302722] text-sm font-medium rounded-xs hover:border-[#302722]/50 hover:bg-[#EADBD5]/40 transition-colors cursor-pointer"
               >
-                <span>{t("Haftanın Seçkisi")}</span>
+                <span>{t("Haftanın Hikayesi")}</span>
               </button>
             </div>
 
@@ -91,6 +91,9 @@ export const Hero: React.FC<HeroProps> = ({
                 fallbackTitle="Cozi Home 2026 Koleksiyonu"
                 containerClassName="w-full h-full"
                 className="object-cover"
+                loading="eager"
+                fetchPriority="high"
+                sizes="(min-width: 1024px) 58vw, 100vw"
               />
 
               {/* Gradient scrim for depth */}
@@ -99,19 +102,19 @@ export const Hero: React.FC<HeroProps> = ({
               {/* Editorial Caption Tag in the image bottom corner */}
               <div className="absolute bottom-4 left-4 right-4 sm:right-auto bg-[#F6F2EB]/95 backdrop-blur-xs p-3.5 rounded-xs border border-[#302722]/10 shadow-sm flex items-center justify-between sm:justify-start gap-4">
                 <div>
-                  <span className="text-[10px] uppercase tracking-wider text-[#762F40] font-semibold block">
+                  <span className="text-[11px] uppercase tracking-wider text-[#762F40] font-semibold block">
                     {" "}
                     {t("Öne Çıkan Parça")}{" "}
                   </span>
                   <span className="font-serif text-sm font-medium text-[#302722]">
-                    {product ? t(product.name) : t("Cozi Home Seçkisi")}
+                    {product ? t(product.name) : "Cozi Home"}
                   </span>
                 </div>
                 <button
                   onClick={() =>
                     product ? onProductClick(product) : onExploreClick()
                   }
-                  className="p-1.5 rounded-full bg-[#302722] text-[#F6F2EB] hover:bg-[#762F40] transition-colors"
+                  className="min-h-11 min-w-11 shrink-0 inline-flex items-center justify-center rounded-full bg-[#302722] text-[#F6F2EB] hover:bg-[#762F40] transition-colors"
                   aria-label={t("Detayı incele")}
                 >
                   <ArrowRight className="w-3.5 h-3.5" />
@@ -119,17 +122,6 @@ export const Hero: React.FC<HeroProps> = ({
               </div>
             </div>
 
-            {/* Floating decorative perforated ticket watermark preview */}
-            <div className="hidden sm:flex absolute -bottom-6 -right-6 bg-[#EADBD5] border border-[#302722]/15 p-4 rounded-xs shadow-md max-w-xs flex-col text-left">
-              <div className="flex items-center justify-between text-[10px] font-mono tracking-wider text-[#302722]/60 uppercase mb-1">
-                <span>{t("COZI HOME · EVDE GÜZEL")}</span>
-                <span>{t("İSTANBUL")}</span>
-              </div>
-              <p className="font-serif text-xs text-[#302722] italic">
-                {" "}
-                {t('"Evi ev yapan küçük şeyler."')}{" "}
-              </p>
-            </div>
           </div>
         </div>
 
@@ -137,7 +129,7 @@ export const Hero: React.FC<HeroProps> = ({
         <div className="hidden md:flex justify-center mt-8">
           <a
             href="#kategoriler"
-            className="flex items-center gap-2 text-xs uppercase tracking-widest text-[#302722]/50 hover:text-[#762F40] transition-colors py-2"
+            className="flex items-center gap-2 text-xs uppercase tracking-widest text-[#302722]/75 hover:text-[#762F40] transition-colors py-2"
           >
             <span>{t("Kategorileri Keşfet")}</span>
             <ArrowDown className="w-3.5 h-3.5 animate-bounce" />

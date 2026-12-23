@@ -221,7 +221,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
             <span>{t("Sepete Dön")}</span>
           </button>
 
-          <div className="flex items-center gap-1.5 text-xs text-[#302722]/60 font-mono">
+          <div className="flex items-center gap-1.5 text-xs text-[#302722]/75 font-mono">
             <Lock className="w-3.5 h-3.5 text-emerald-700" />
             <span>{t("Demo Ödeme")}</span>
           </div>
@@ -274,7 +274,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                 {/* Step 1: Contact Information */}
                 <div>
                   <div className="flex items-center gap-2 mb-4 pb-2 border-b border-[#302722]/10">
-                    <span className="w-5 h-5 rounded-full bg-[#302722] text-[#F6F2EB] text-[10px] font-mono flex items-center justify-center font-bold">
+                    <span className="w-5 h-5 rounded-full bg-[#302722] text-[#F6F2EB] text-[11px] font-mono flex items-center justify-center font-bold">
                       1
                     </span>
                     <h2 className="font-serif text-lg sm:text-xl text-[#302722]">
@@ -412,7 +412,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                 {/* Step 2: Delivery Address */}
                 <div className="pt-4 border-t border-[#302722]/10">
                   <div className="flex items-center gap-2 mb-4 pb-2 border-b border-[#302722]/10">
-                    <span className="w-5 h-5 rounded-full bg-[#302722] text-[#F6F2EB] text-[10px] font-mono flex items-center justify-center font-bold">
+                    <span className="w-5 h-5 rounded-full bg-[#302722] text-[#F6F2EB] text-[11px] font-mono flex items-center justify-center font-bold">
                       2
                     </span>
                     <h2 className="font-serif text-lg sm:text-xl text-[#302722]">
@@ -579,7 +579,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                 {/* Step 3: Payment Method (Mock & Simulated) */}
                 <div className="pt-4 border-t border-[#302722]/10">
                   <div className="flex items-center gap-2 mb-4 pb-2 border-b border-[#302722]/10">
-                    <span className="w-5 h-5 rounded-full bg-[#302722] text-[#F6F2EB] text-[10px] font-mono flex items-center justify-center font-bold">
+                    <span className="w-5 h-5 rounded-full bg-[#302722] text-[#F6F2EB] text-[11px] font-mono flex items-center justify-center font-bold">
                       3
                     </span>
                     <h2 className="font-serif text-lg sm:text-xl text-[#302722]">
@@ -698,7 +698,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                       </>
                     )}
                   </button>
-                  <p className="mt-2 text-center text-[11px] text-[#302722]/60">
+                  <p className="mt-2 text-center text-[11px] text-[#302722]/75">
                     {" "}
                     {t(
                       "Bu işlem yalnızca demo sipariş kaydı oluşturur. Gerçek satış sözleşmesi veya tahsilat oluşturmaz.",
@@ -723,7 +723,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
               <h3 className="font-serif text-xl text-[#302722]">
                 {t("Sipariş Özeti")}
               </h3>
-              <span className="text-xs font-mono text-[#302722]/60">
+              <span className="text-xs font-mono text-[#302722]/75">
                 {cartItems.length} {t("Kalem")}{" "}
               </span>
             </div>
@@ -754,7 +754,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                     <h4 className="text-xs font-medium text-[#302722] truncate">
                       {t(item.product.name)}
                     </h4>
-                    <span className="text-[11px] text-[#302722]/60 block">
+                    <span className="text-[11px] text-[#302722]/75 block">
                       {" "}
                       {t("Renk:")} {t(item.selectedColor)} {t("· Adet:")}{" "}
                       {item.quantity}
@@ -796,7 +796,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
             </div>
 
             {/* Ticket Graphic Motif on Summary Card */}
-            <div className="mt-6 pt-4 border-t border-dashed border-[#302722]/20 flex items-center justify-between text-[10px] font-mono text-[#302722]/60">
+            <div className="mt-6 pt-4 border-t border-dashed border-[#302722]/20 flex items-center justify-between text-[11px] font-mono text-[#302722]/75">
               <div className="flex items-center gap-1.5">
                 <TicketSymbol size="sm" />
                 <span>{t("Cozi Home SİPARİŞ ÖZETİ")}</span>

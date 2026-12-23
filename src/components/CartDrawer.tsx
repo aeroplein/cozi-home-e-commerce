@@ -105,13 +105,13 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                 {" "}
                 {t("Alışveriş Sepetiniz")}{" "}
               </h2>
-              <span className="font-mono text-xs text-[#302722]/60">
+              <span className="font-mono text-xs text-[#302722]/75">
                 ({itemCount})
               </span>
             </div>
             <button
               onClick={onClose}
-              className="p-1.5 text-[#302722]/60 hover:text-[#302722] rounded-xs cursor-pointer"
+              className="min-h-11 min-w-11 inline-flex items-center justify-center -mr-2 text-[#302722]/75 hover:text-[#302722] rounded-xs cursor-pointer"
               aria-label={t("Sepeti kapat")}
             >
               <X className="w-5 h-5" />
@@ -220,7 +220,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                           onClick={() =>
                             onRemoveItem(item.product.id, item.selectedColor)
                           }
-                          className="text-[#302722]/40 hover:text-rose-700 p-1 cursor-pointer transition-colors"
+                          className="text-[#302722]/75 hover:text-rose-700 min-h-11 min-w-11 shrink-0 inline-flex items-center justify-center -mt-3 -mr-3 cursor-pointer transition-colors"
                           aria-label={t("{product} ürününü sepetten çıkar", {
                             product: t(item.product.name),
                           })}
@@ -230,7 +230,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                         </button>
                       </div>
 
-                      <div className="text-xs text-[#302722]/60 mt-0.5 flex items-center gap-2">
+                      <div className="text-xs text-[#302722]/75 mt-0.5 flex items-center gap-2">
                         <span>
                           {t("Renk:")} <strong>{t(item.selectedColor)}</strong>
                         </span>
@@ -258,7 +258,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
 
                     <div className="flex items-center justify-between pt-2">
                       {/* Quantity Stepper */}
-                      <div className="inline-flex items-center border border-[#302722]/20 rounded-xs bg-[#ECE6DD]/40 px-1.5 py-0.5">
+                      <div className="inline-flex items-center border border-[#302722]/20 rounded-xs bg-[#ECE6DD]/40">
                         <button
                           onClick={() =>
                             onUpdateQuantity(
@@ -267,7 +267,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                               item.quantity - 1,
                             )
                           }
-                          className="p-1 text-[#302722] hover:text-[#762F40] cursor-pointer"
+                          className="min-h-11 min-w-11 inline-flex items-center justify-center text-[#302722] hover:text-[#762F40] cursor-pointer"
                           aria-label={t("Adet azalt")}
                         >
                           <Minus className="w-3 h-3" />
@@ -283,7 +283,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                               item.quantity + 1,
                             )
                           }
-                          className="p-1 text-[#302722] hover:text-[#762F40] cursor-pointer"
+                          className="min-h-11 min-w-11 inline-flex items-center justify-center text-[#302722] hover:text-[#762F40] cursor-pointer"
                           aria-label={t("Adet artır")}
                         >
                           <Plus className="w-3 h-3" />
@@ -301,7 +301,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
             ) : (
               /* Empty Cart State */
               <div className="py-16 text-center flex flex-col items-center justify-center">
-                <div className="w-16 h-16 rounded-full bg-[#EADBD5]/50 flex items-center justify-center text-[#302722]/40 mb-4">
+                <div className="w-16 h-16 rounded-full bg-[#EADBD5]/50 flex items-center justify-center text-[#302722]/75 mb-4">
                   <ShoppingBag className="w-8 h-8" />
                 </div>
                 <h3 className="font-serif text-xl text-[#302722] mb-1">
@@ -376,7 +376,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                 </p>
               )}
 
-              <p className="text-[11px] text-center text-[#302722]/60">
+              <p className="text-[11px] text-center text-[#302722]/75">
                 {" "}
                 {t(
                   "Sepetiniz bu tarayıcı oturumunda 7 gün saklanır; çıkış veya çerez temizliğinde sıfırlanır.",

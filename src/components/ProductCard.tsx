@@ -104,7 +104,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
 
         {/* Brand Badge with Subtle Ticket Notched Detail */}
         {product.badge && (
-          <div className="absolute top-3 left-3 bg-[#762F40] text-[#F6F2EB] text-[10px] font-semibold tracking-wider uppercase px-2.5 py-0.5 rounded-[2px] shadow-xs flex items-center gap-1.5 z-10">
+          <div className="absolute top-3 left-3 bg-[#762F40] text-[#F6F2EB] text-[11px] font-semibold tracking-wider uppercase px-2.5 py-0.5 rounded-[2px] shadow-xs flex items-center gap-1.5 z-10">
             <span className="w-1 h-1 rounded-full bg-[#F6F2EB]/60" />
             <span>{t(product.badge)}</span>
           </div>
@@ -113,7 +113,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
         {/* Dynamic Hover-Swap Visual Indicator Badge */}
         {product.colors.length > 1 && (
           <div
-            className={`absolute bottom-3 left-3 z-10 transition-all duration-300 flex items-center gap-1.5 px-2.5 py-1 rounded-[2px] bg-[#F6F2EB]/95 backdrop-blur-xs border border-[#302722]/15 shadow-xs text-[10px] font-mono ${
+            className={`absolute bottom-3 left-3 z-10 transition-all duration-300 flex items-center gap-1.5 px-2.5 py-1 rounded-[2px] bg-[#F6F2EB]/95 backdrop-blur-xs border border-[#302722]/15 shadow-xs text-[11px] font-mono ${
               isSwapped
                 ? "opacity-100 translate-y-0"
                 : "opacity-0 translate-y-2 pointer-events-none"
@@ -126,7 +126,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             <span className="font-sans font-medium text-[#302722] truncate max-w-[120px]">
               {t(displayedColorName)}
             </span>
-            <span className="text-[8px] uppercase tracking-wider text-[#762F40] font-bold">
+            <span className="text-[11px] uppercase tracking-wider text-[#762F40] font-bold">
               {" "}
               {t("Önizleme")}{" "}
             </span>
@@ -157,12 +157,12 @@ export const ProductCard: React.FC<ProductCardProps> = ({
       {/* Product Information */}
       <div className="pt-3 pb-1 flex flex-col flex-1">
         {/* Category Unboxed Metadata with Dot Separator */}
-        <div className="flex items-center gap-2 text-[11px] font-medium tracking-wider uppercase text-[#302722]/60 mb-1">
+        <div className="flex items-center gap-2 text-[11px] font-medium tracking-wider uppercase text-[#302722]/75 mb-1">
           <span>{t(product.categoryLabel)}</span>
           {product.isCurated && (
             <>
               <span aria-hidden="true">·</span>
-              <span className="text-[#762F40]">{t("Seçki")}</span>
+              <span className="text-[#762F40]">{t("Öneri")}</span>
             </>
           )}
         </div>
@@ -182,14 +182,14 @@ export const ProductCard: React.FC<ProductCardProps> = ({
         </h3>
 
         {/* Price & Interactive Color Swatches */}
-        <div className="mt-1.5 flex items-center justify-between gap-2">
+        <div className="mt-1.5 flex flex-wrap items-center justify-between gap-x-2">
           {/* Price with Tabular Numerals */}
           <div className="flex items-baseline gap-2">
             <span className="font-mono font-medium text-sm sm:text-base text-[#302722] tabular-nums">
               {formatPrice(product.priceInKurus)}
             </span>
             {product.originalPriceInKurus && (
-              <span className="font-mono text-xs text-[#302722]/40 line-through tabular-nums">
+              <span className="font-mono text-xs text-[#302722]/75 line-through tabular-nums">
                 {formatPrice(product.originalPriceInKurus)}
               </span>
             )}
@@ -198,7 +198,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           {/* Color Swatches with Hover and Click Swap */}
           {product.colors.length > 1 && (
             <div
-              className="flex items-center gap-1.5"
+              className="flex flex-wrap items-center -mx-2.5 sm:mx-0 sm:-mr-2.5"
               onClick={(e) => e.stopPropagation()}
             >
               {product.colors.map((color) => {
@@ -214,12 +214,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                     }}
                     onMouseEnter={() => setHoveredSwatchColor(color.name)}
                     onMouseLeave={() => setHoveredSwatchColor(null)}
-                    className={`w-3.5 h-3.5 rounded-full border transition-all cursor-pointer ${
-                      isPreviewed || isSelected
-                        ? "border-[#762F40] ring-1 ring-[#762F40] scale-125"
-                        : "border-black/20 hover:scale-115"
-                    }`}
-                    style={{ backgroundColor: color.hex }}
+                    className="min-h-11 min-w-11 flex items-center justify-center cursor-pointer"
                     title={t(
                       "{color}{status} — Renk varyasyonunu görmek için tıkla",
                       {
@@ -228,7 +223,16 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                       },
                     )}
                     aria-label={t(color.name)}
-                  />
+                  >
+                    <span
+                      className={`block w-4 h-4 rounded-full border transition-all ${
+                        isPreviewed || isSelected
+                          ? "border-[#762F40] ring-1 ring-[#762F40] ring-offset-2 ring-offset-[#F6F2EB]"
+                          : "border-black/20"
+                      }`}
+                      style={{ backgroundColor: color.hex }}
+                    />
+                  </button>
                 );
               })}
             </div>
