@@ -830,7 +830,7 @@ function ProductEditor({
                   update({ isCurated: event.target.checked })
                 }
               />
-              Öne çıkan ürün
+              Öne çıkan rozetini göster
             </label>
           </section>
           <section className="admin-panel space-y-4">
