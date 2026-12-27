@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { request, RequestError } from "../api.ts";
+import { ADMIN_SESSION_ENDED, request, RequestError } from "../api.ts";
 import type { OrderConfirmationData } from "../types.ts";
 import {
   blankProduct,
@@ -1035,6 +1035,13 @@ export function AdminApp() {
       setBusy(false);
     }
   }
+  // Any admin request that reports an ended session returns the screen to the login form.
+  // Only admin is cleared here; unsaved editor state stays in memory for the next login.
+  useEffect(() => {
+    const onSessionEnded = () => setAdmin(null);
+    window.addEventListener(ADMIN_SESSION_ENDED, onSessionEnded);
+    return () => window.removeEventListener(ADMIN_SESSION_ENDED, onSessionEnded);
+  }, []);
   useEffect(() => {
     if (admin?.mfaVerified) {
       setTab(admin.role === "fulfillment" ? "orders" : "products");
@@ -1044,13 +1051,17 @@ export function AdminApp() {
   async function logout() {
     try {
       await request("/api/admin/logout", { method: "POST", body: "{}" });
-      setAdmin(null);
-      setEditor(null);
-      setOrders([]);
-      setProducts([]);
     } catch (error) {
-      setError(message(error));
+      // A 401 means the session has already expired, so treat it as logged out.
+      if (!(error instanceof RequestError && error.status === 401)) {
+        setError(message(error));
+        return;
+      }
     }
+    setAdmin(null);
+    setEditor(null);
+    setOrders([]);
+    setProducts([]);
   }
   async function status(order: OrderConfirmationData, next: string) {
     setBusy(true);
