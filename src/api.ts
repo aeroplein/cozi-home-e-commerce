@@ -7,6 +7,9 @@ import type {
   ServerCartData,
 } from "./types.ts";
 
+// Fired on window when an admin API request reports that the admin session has ended.
+export const ADMIN_SESSION_ENDED = "admin-session-ended";
+
 export class RequestError extends Error {
   constructor(
     public status: number,
@@ -33,6 +36,13 @@ export async function request<T>(
     },
   });
   const data = await response.json().catch(() => null);
+  if (
+    !response.ok &&
+    response.status === 401 &&
+    data?.code === "UNAUTHORIZED" &&
+    path.startsWith("/api/admin/")
+  )
+    window.dispatchEvent(new Event(ADMIN_SESSION_ENDED));
   if (!response.ok)
     throw new RequestError(
       response.status,

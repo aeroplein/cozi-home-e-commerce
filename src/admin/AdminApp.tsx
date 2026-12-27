@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { request, RequestError } from "../api.ts";
+import { ADMIN_SESSION_ENDED, request, RequestError } from "../api.ts";
 import type { OrderConfirmationData } from "../types.ts";
 import {
   blankProduct,
@@ -37,6 +37,30 @@ const price = (value: number) =>
   );
 const message = (error: unknown) =>
   error instanceof Error ? error.message : "İşlem tamamlanamadı.";
+// Replaces the browser's own required-field bubble with a message in the page's Alert.
+// Returns null when every required input of the form is valid; otherwise focuses the first invalid one.
+function requiredProblem(form: HTMLFormElement): string | null {
+  const input = [
+    ...form.querySelectorAll<HTMLInputElement>("input[required]"),
+  ].find((field) => !field.checkValidity());
+  if (!input) return null;
+  input.focus();
+  const label = (
+    input.closest("label")?.querySelector("span")?.textContent ?? "Bu alan"
+  )
+    .replace(/\s*\*$/, "")
+    .trim();
+  if (input.validity.typeMismatch && input.type === "email")
+    return "Geçerli bir e-posta adresi girin.";
+  if (input.validity.tooShort)
+    return `${label} en az ${input.minLength} karakter olmalı.`;
+  if (input.validity.rangeUnderflow)
+    return `${label} en az ${input.min} olmalı.`;
+  if (input.validity.patternMismatch) return `${label} biçimi hatalı.`;
+  if (input.validity.valueMissing && input.type === "email")
+    return "E-posta adresinizi girin.";
+  return `${label} alanını doldurun.`;
+}
 
 function Field({
   label,
@@ -162,8 +186,13 @@ function Login({
     [token, setToken] = useState(""),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
-  async function submit(event: React.FormEvent) {
+  async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const problem = requiredProblem(event.currentTarget);
+    if (problem) {
+      setError(problem);
+      return;
+    }
     setBusy(true);
     setError("");
     try {
@@ -211,11 +240,12 @@ function Login({
             oluşturulduktan sonra aynı anahtar tekrar kullanılamaz.
           </p>
         )}
-        <form onSubmit={submit} className="mt-6 space-y-4">
+        <form onSubmit={submit} noValidate className="mt-6 space-y-4">
           {error && <Alert>{error}</Alert>}
           {setupRequired && (
             <Field label="Kurulum anahtarı">
               <input
+                name="token"
                 required
                 className={fieldClass}
                 type="password"
@@ -227,6 +257,7 @@ function Login({
           )}
           <Field label="E-posta">
             <input
+              name="email"
               required
               type="email"
               autoComplete="username"
@@ -241,6 +272,7 @@ function Login({
             hint={setupRequired ? "En az 12 karakter kullanın." : undefined}
           >
             <input
+              name="password"
               required
               type="password"
               autoComplete={setupRequired ? "new-password" : "current-password"}
@@ -292,8 +324,13 @@ function MfaChallenge({
       setBusy(false);
     }
   }
-  async function verify(event: React.FormEvent) {
+  async function verify(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const problem = requiredProblem(event.currentTarget);
+    if (problem) {
+      setError(problem);
+      return;
+    }
     setBusy(true);
     setError("");
     try {
@@ -350,7 +387,7 @@ function MfaChallenge({
           </div>
         )}
         {(!!admin.mfaEnabled || secret) && (
-          <form onSubmit={verify} className="space-y-4">
+          <form onSubmit={verify} noValidate className="space-y-4">
             <Field label="6 haneli doğrulama kodu">
               <input
                 autoFocus
@@ -431,8 +468,13 @@ function ProductEditor({
       ),
     });
   }
-  async function save(event: React.FormEvent) {
+  async function save(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const problem = requiredProblem(event.currentTarget);
+    if (problem) {
+      setError(problem);
+      return;
+    }
     setBusy(true);
     setError("");
     try {
@@ -458,7 +500,7 @@ function ProductEditor({
       onCancel();
   }
   return (
-    <form onSubmit={save} className="space-y-6">
+    <form onSubmit={save} noValidate className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <button
@@ -788,7 +830,7 @@ function ProductEditor({
                   update({ isCurated: event.target.checked })
                 }
               />
-              Öne çıkan ürün
+              Öne çıkan rozetini göster
             </label>
           </section>
           <section className="admin-panel space-y-4">
@@ -868,8 +910,13 @@ function CategoryForm({
   );
   const [busy, setBusy] = useState(false),
     [error, setError] = useState("");
-  async function submit(event: React.FormEvent) {
+  async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const problem = requiredProblem(event.currentTarget);
+    if (problem) {
+      setError(problem);
+      return;
+    }
     setBusy(true);
     setError("");
     try {
@@ -896,7 +943,7 @@ function CategoryForm({
     }
   }
   return (
-    <form onSubmit={submit} className="admin-panel mt-5 space-y-4">
+    <form onSubmit={submit} noValidate className="admin-panel mt-5 space-y-4">
       <div className="flex justify-between items-center">
         <h2 className="text-xl font-serif">
           {initial ? "Kategoriyi düzenle" : "Yeni kategori"}
@@ -1035,6 +1082,13 @@ export function AdminApp() {
       setBusy(false);
     }
   }
+  // Any admin request that reports an ended session returns the screen to the login form.
+  // Only admin is cleared here; unsaved editor state stays in memory for the next login.
+  useEffect(() => {
+    const onSessionEnded = () => setAdmin(null);
+    window.addEventListener(ADMIN_SESSION_ENDED, onSessionEnded);
+    return () => window.removeEventListener(ADMIN_SESSION_ENDED, onSessionEnded);
+  }, []);
   useEffect(() => {
     if (admin?.mfaVerified) {
       setTab(admin.role === "fulfillment" ? "orders" : "products");
@@ -1044,13 +1098,17 @@ export function AdminApp() {
   async function logout() {
     try {
       await request("/api/admin/logout", { method: "POST", body: "{}" });
-      setAdmin(null);
-      setEditor(null);
-      setOrders([]);
-      setProducts([]);
     } catch (error) {
-      setError(message(error));
+      // A 401 means the session has already expired, so treat it as logged out.
+      if (!(error instanceof RequestError && error.status === 401)) {
+        setError(message(error));
+        return;
+      }
     }
+    setAdmin(null);
+    setEditor(null);
+    setOrders([]);
+    setProducts([]);
   }
   async function status(order: OrderConfirmationData, next: string) {
     setBusy(true);

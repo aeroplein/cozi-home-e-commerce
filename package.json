@@ -18,6 +18,8 @@
     "format": "node node_modules/prettier/bin/prettier.cjs --write src server shared vite.config.ts"
   },
   "dependencies": {
+    "@fontsource/cormorant-garamond": "^6.0.1",
+    "@fontsource/plus-jakarta-sans": "^6.0.1",
     "@google/genai": "^2.4.0",
     "@libsql/client": "0.18.0",
     "@tailwindcss/vite": "^4.3.3",
